@@ -1,8 +1,11 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* All on-screen text (Khmer only, phase 1).
    A native Khmer speaker can correct wording here in one place.
    Functions receive numbers already converted to Khmer digits. */
 window.T = {
   brand: 'Indrajal',
+  owner: 'Morn Tithsinara',
+  copyright: 'បង្កើតដោយ Morn Tithsinara · © ២០២៦ រក្សាសិទ្ធិគ្រប់យ៉ាង។ ហាមប្រើប្រាស់ ចម្លង ឬកែប្រែ ដោយគ្មានការអនុញ្ញាត។',
   motto: 'ស្រួលប្រើ ស្រួលមើល',
   city: 'រាជធានីភ្នំពេញ',
   demoBadge: 'របៀបបង្ហាញ',

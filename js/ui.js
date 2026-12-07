@@ -1,3 +1,4 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Shared UI helpers: Khmer numbers/dates, icons, toast, bottom sheet, maps, photos. */
 (function () {
   const IJ = window.IJ;

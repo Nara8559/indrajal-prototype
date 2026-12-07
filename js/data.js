@@ -1,30 +1,29 @@
-/* Demo data: Phnom Penh roads (approximate lines) and sample pothole reports.
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* Demo data: Phnom Penh roads (centrelines from OpenStreetMap, simplified) and sample pothole reports.
    No backend: this is copied into the browser's storage on first visit. */
 (function () {
   const IJ = (window.IJ = window.IJ || {});
 
   IJ.CENTER = [11.5564, 104.9200];
-  IJ.DEMO_LOC = { lat: 11.5450, lng: 104.8960, acc: 8 }; // Street 271, next to sample report s1
+  IJ.DEMO_LOC = { lat: 11.55242, lng: 104.88684, acc: 8 }; // Street 271, next to sample report s1
   IJ.MERGE_M = 20;      // reports closer than this become one pothole (+1)
   IJ.ROAD_SNAP_M = 150; // max distance to name the road
 
   // type: 1 = small street, 2 = secondary road, 3 = boulevard (also the score weight)
   IJ.ROADS = [
-    { id: 'r271', name: 'ផ្លូវ ២៧១', type: 3, line: [[11.5650, 104.8930], [11.5550, 104.8950], [11.5450, 104.8960], [11.5350, 104.8980], [11.5250, 104.9000]] },
-    { id: 'rnorodom', name: 'មហាវិថីព្រះនរោត្តម', type: 3, line: [[11.5760, 104.9238], [11.5650, 104.9262], [11.5564, 104.9282], [11.5450, 104.9300], [11.5330, 104.9325]] },
-    { id: 'rmonivong', name: 'មហាវិថីព្រះមុនីវង្ស', type: 3, line: [[11.5850, 104.9180], [11.5700, 104.9180], [11.5580, 104.9175], [11.5450, 104.9170], [11.5330, 104.9165]] },
-    { id: 'rsihanouk', name: 'មហាវិថីព្រះសីហនុ', type: 3, line: [[11.5545, 104.9050], [11.5555, 104.9150], [11.5560, 104.9230], [11.5564, 104.9282], [11.5555, 104.9340]] },
-    { id: 'rmao', name: 'មហាវិថីម៉ៅសេទុង', type: 3, line: [[11.5390, 104.9330], [11.5395, 104.9200], [11.5405, 104.9050], [11.5480, 104.8960], [11.5600, 104.8920]] },
-    { id: 'rrussia', name: 'មហាវិថីសហព័ន្ធរុស្ស៊ី', type: 3, line: [[11.5700, 104.9120], [11.5650, 104.9000], [11.5600, 104.8850], [11.5520, 104.8650], [11.5480, 104.8500]] },
-    { id: 'rkrom', name: 'មហាវិថីកម្ពុជាក្រោម', type: 3, line: [[11.5700, 104.9180], [11.5690, 104.9100], [11.5680, 104.9000], [11.5670, 104.8920]] },
-    { id: 'rsisowath', name: 'មហាវិថីព្រះស៊ីសុវត្ថិ', type: 3, line: [[11.5800, 104.9255], [11.5700, 104.9295], [11.5620, 104.9320], [11.5560, 104.9340]] },
-    { id: 'r217', name: 'ផ្លូវ ២១៧', type: 2, line: [[11.5720, 104.9080], [11.5600, 104.9050], [11.5480, 104.9020], [11.5350, 104.9000]] },
-    { id: 'r598', name: 'ផ្លូវ ៥៩៨', type: 2, line: [[11.5900, 104.8950], [11.5905, 104.9050], [11.5910, 104.9150]] },
-    { id: 'rvengsreng', name: 'មហាវិថីវេងស្រេង', type: 2, line: [[11.5300, 104.8900], [11.5200, 104.8750], [11.5100, 104.8600]] },
-    { id: 'r371', name: 'ផ្លូវ ៣៧១', type: 2, line: [[11.5320, 104.8850], [11.5250, 104.8900], [11.5150, 104.8950]] },
-    { id: 'r63', name: 'ផ្លូវ ៦៣', type: 1, line: [[11.5600, 104.9235], [11.5530, 104.9238], [11.5460, 104.9240]] },
-    { id: 'r51', name: 'ផ្លូវ ៥១', type: 1, line: [[11.5700, 104.9255], [11.5620, 104.9258], [11.5540, 104.9262]] },
-    { id: 'r155', name: 'ផ្លូវ ១៥៥', type: 1, line: [[11.5480, 104.9185], [11.5400, 104.9190], [11.5330, 104.9195]] }
+    { id: 'r271', name: 'ផ្លូវ ២៧១', type: 3, line: [[11.55512, 104.88515], [11.55513, 104.88611], [11.55333, 104.88620], [11.55331, 104.88671], [11.54830, 104.88743]] },
+    { id: 'rnorodom', name: 'មហាវិថីព្រះនរោត្តម', type: 3, line: [[11.53202, 104.93035], [11.53657, 104.92871], [11.54166, 104.92783], [11.55400, 104.92887], [11.55607, 104.92850]] },
+    { id: 'rmonivong', name: 'មហាវិថីព្រះមុនីវង្ស', type: 3, line: [[11.53027, 104.93138], [11.52983, 104.92859], [11.53069, 104.92630], [11.53163, 104.92512], [11.53324, 104.92411], [11.58480, 104.91609]] },
+    { id: 'rsihanouk', name: 'មហាវិថីព្រះសីហនុ', type: 3, line: [[11.55749, 104.90829], [11.55569, 104.91083], [11.55595, 104.92588], [11.55622, 104.93317], [11.55650, 104.93445], [11.55632, 104.93493]] },
+    { id: 'rmao', name: 'មហាវិថីម៉ៅសេទុង', type: 3, line: [[11.54422, 104.92791], [11.54397, 104.91560], [11.54417, 104.91247], [11.54491, 104.91098], [11.55121, 104.90304], [11.55199, 104.90226], [11.56986, 104.90004]] },
+    { id: 'rrussia', name: 'មហាវិថីសហព័ន្ធរុស្ស៊ី', type: 3, line: [[11.53638, 104.83144], [11.54049, 104.83476], [11.54783, 104.83774], [11.54886, 104.83844], [11.56080, 104.85264], [11.56233, 104.85524], [11.56292, 104.85720], [11.56311, 104.85902], [11.56263, 104.87328], [11.56271, 104.87882], [11.56320, 104.88123], [11.56337, 104.88482], [11.56370, 104.88574], [11.56629, 104.88918], [11.56924, 104.89711], [11.57172, 104.91816]] },
+    { id: 'rkrom', name: 'មហាវិថីកម្ពុជាក្រោម', type: 3, line: [[11.56564, 104.88845], [11.56812, 104.91120], [11.56946, 104.92019]] },
+    { id: 'rsisowath', name: 'មហាវិថីព្រះស៊ីសុវត្ថិ', type: 3, line: [[11.58594, 104.91940], [11.58507, 104.91966], [11.58048, 104.92248], [11.57249, 104.92919], [11.56838, 104.93063], [11.56147, 104.93520], [11.55694, 104.93543]] },
+    { id: 'r598', name: 'ផ្លូវ ៥៩៨', type: 2, line: [[11.56574, 104.88843], [11.58329, 104.88746], [11.58546, 104.88926], [11.59092, 104.89710]] },
+    { id: 'rvengsreng', name: 'មហាវិថីវេងស្រេង', type: 2, line: [[11.53381, 104.83096], [11.52858, 104.83742], [11.52832, 104.83817], [11.53477, 104.88537]] },
+    { id: 'r371', name: 'ផ្លូវ ៣៧១', type: 2, line: [[11.52578, 104.88763], [11.52538, 104.89060], [11.52071, 104.90664], [11.51894, 104.91569], [11.51984, 104.91882], [11.52093, 104.92039], [11.52212, 104.92088], [11.52655, 104.92120]] },
+    { id: 'r63', name: 'ផ្លូវ ៦៣', type: 1, line: [[11.55582, 104.87077], [11.55921, 104.87742]] },
+    { id: 'r155', name: 'ផ្លូវ ១៥៥', type: 1, line: [[11.54390, 104.91522], [11.53307, 104.91553]] }
   ];
   IJ.OTHER_ROAD = { id: 'rother', name: null, type: 1, line: [] };
 
@@ -33,36 +32,36 @@
 
   // days = how many days ago it was first reported
   IJ.SEED = [
-    { id: 's1', road: 'r271', lat: 11.5450, lng: 104.8960, sev: 3, count: 11, status: 'new', days: 3, photo: P('a') },
-    { id: 's2', road: 'r271', lat: 11.5520, lng: 104.8953, sev: 2, count: 4, status: 'new', days: 6, photo: P('b') },
-    { id: 's3', road: 'r271', lat: 11.5370, lng: 104.8976, sev: 3, count: 6, status: 'seen', days: 9, seenDays: 2, photo: P('c') },
-    { id: 's4', road: 'rnorodom', lat: 11.5610, lng: 104.9270, sev: 2, count: 3, status: 'new', days: 2, photo: P('b') },
-    { id: 's5', road: 'rnorodom', lat: 11.5480, lng: 104.9295, sev: 1, count: 2, status: 'new', days: 5, photo: P('a') },
-    { id: 's6', road: 'rnorodom', lat: 11.5380, lng: 104.9312, sev: 3, count: 5, status: 'seen', days: 12, seenDays: 4, photo: P('c') },
-    { id: 's7', road: 'rmonivong', lat: 11.5760, lng: 104.9180, sev: 3, count: 7, status: 'new', days: 4, photo: P('a') },
-    { id: 's8', road: 'rmonivong', lat: 11.5520, lng: 104.9172, sev: 2, count: 3, status: 'new', days: 1, photo: P('c') },
-    { id: 's9', road: 'rmonivong', lat: 11.5400, lng: 104.9168, sev: 1, count: 1, status: 'fixed', days: 25, seenDays: 20, fixedDays: 3, photo: P('b'), after: F('a') },
-    { id: 's10', road: 'rsihanouk', lat: 11.5552, lng: 104.9120, sev: 2, count: 4, status: 'seen', days: 8, seenDays: 3, photo: P('b') },
-    { id: 's11', road: 'rsihanouk', lat: 11.5558, lng: 104.9310, sev: 1, count: 2, status: 'new', days: 3, photo: P('a') },
-    { id: 's12', road: 'rmao', lat: 11.5398, lng: 104.9120, sev: 3, count: 9, status: 'new', days: 5, photo: P('c') },
-    { id: 's13', road: 'rmao', lat: 11.5440, lng: 104.9005, sev: 2, count: 5, status: 'new', days: 7, photo: P('a') },
-    { id: 's14', road: 'rmao', lat: 11.5395, lng: 104.9250, sev: 3, count: 4, status: 'seen', days: 4, seenDays: 1, photo: P('b') },
-    { id: 's15', road: 'rrussia', lat: 11.5625, lng: 104.8930, sev: 2, count: 6, status: 'new', days: 10, photo: P('c') },
-    { id: 's16', road: 'rrussia', lat: 11.5540, lng: 104.8700, sev: 3, count: 3, status: 'new', days: 2, photo: P('a') },
-    { id: 's17', road: 'rkrom', lat: 11.5685, lng: 104.9040, sev: 1, count: 2, status: 'new', days: 6, photo: P('b') },
-    { id: 's18', road: 'rsisowath', lat: 11.5740, lng: 104.9280, sev: 1, count: 1, status: 'fixed', days: 30, seenDays: 26, fixedDays: 6, photo: P('a'), after: F('b') },
-    { id: 's19', road: 'r217', lat: 11.5560, lng: 104.9040, sev: 2, count: 3, status: 'new', days: 9, photo: P('c') },
-    { id: 's20', road: 'r63', lat: 11.5510, lng: 104.9238, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a') },
-    { id: 's21', road: 'r63', lat: 11.5575, lng: 104.9236, sev: 1, count: 1, status: 'new', days: 1, photo: P('a') },
-    { id: 's22', road: 'r51', lat: 11.5600, lng: 104.9258, sev: 2, count: 2, status: 'seen', days: 6, seenDays: 2, photo: P('c') },
-    { id: 's23', road: 'r155', lat: 11.5420, lng: 104.9188, sev: 3, count: 4, status: 'new', days: 3, photo: P('a') },
-    { id: 's24', road: 'r155', lat: 11.5350, lng: 104.9194, sev: 1, count: 1, status: 'new', days: 2, photo: P('b') },
-    { id: 's25', road: 'r598', lat: 11.5905, lng: 104.9020, sev: 3, count: 5, status: 'new', days: 11, photo: P('c') },
-    { id: 's26', road: 'r598', lat: 11.5908, lng: 104.9120, sev: 2, count: 2, status: 'new', days: 4, photo: P('a') },
-    { id: 's27', road: 'rvengsreng', lat: 11.5180, lng: 104.8730, sev: 3, count: 8, status: 'new', days: 14, photo: P('b') },
-    { id: 's28', road: 'rvengsreng', lat: 11.5120, lng: 104.8630, sev: 2, count: 3, status: 'seen', days: 7, seenDays: 3, photo: P('c') },
-    { id: 's29', road: 'r371', lat: 11.5240, lng: 104.8905, sev: 2, count: 3, status: 'new', days: 5, photo: P('a') },
-    { id: 's30', road: 'r371', lat: 11.5180, lng: 104.8935, sev: 1, count: 1, status: 'new', days: 2, photo: P('c') }
+    { id: 's1', road: 'r271', lat: 11.55242, lng: 104.88684, sev: 3, count: 11, status: 'new', days: 3, photo: P('a') },
+    { id: 's2', road: 'r271', lat: 11.55400, lng: 104.88617, sev: 2, count: 4, status: 'new', days: 6, photo: P('b') },
+    { id: 's3', road: 'r271', lat: 11.55036, lng: 104.88713, sev: 3, count: 6, status: 'seen', days: 9, seenDays: 2, photo: P('c') },
+    { id: 's4', road: 'rnorodom', lat: 11.53490, lng: 104.92931, sev: 2, count: 3, status: 'new', days: 2, photo: P('b') },
+    { id: 's5', road: 'rnorodom', lat: 11.54086, lng: 104.92797, sev: 1, count: 2, status: 'new', days: 5, photo: P('a') },
+    { id: 's6', road: 'rnorodom', lat: 11.54695, lng: 104.92828, sev: 3, count: 5, status: 'seen', days: 12, seenDays: 4, photo: P('c') },
+    { id: 's7', road: 'rmonivong', lat: 11.53476, lng: 104.92387, sev: 3, count: 7, status: 'new', days: 4, photo: P('a') },
+    { id: 's8', road: 'rmonivong', lat: 11.55477, lng: 104.92076, sev: 2, count: 3, status: 'new', days: 1, photo: P('c') },
+    { id: 's9', road: 'rmonivong', lat: 11.57479, lng: 104.91765, sev: 1, count: 1, status: 'fixed', days: 25, seenDays: 20, fixedDays: 3, photo: P('b'), after: F('a') },
+    { id: 's10', road: 'rsihanouk', lat: 11.55575, lng: 104.91453, sev: 2, count: 4, status: 'seen', days: 8, seenDays: 3, photo: P('b') },
+    { id: 's11', road: 'rsihanouk', lat: 11.55603, lng: 104.92817, sev: 1, count: 2, status: 'new', days: 3, photo: P('a') },
+    { id: 's12', road: 'rmao', lat: 11.54406, lng: 104.92013, sev: 3, count: 9, status: 'new', days: 5, photo: P('c') },
+    { id: 's13', road: 'rmao', lat: 11.54875, lng: 104.90613, sev: 2, count: 5, status: 'new', days: 7, photo: P('a') },
+    { id: 's14', road: 'rmao', lat: 11.56224, lng: 104.90099, sev: 3, count: 4, status: 'seen', days: 4, seenDays: 1, photo: P('b') },
+    { id: 's15', road: 'rrussia', lat: 11.55568, lng: 104.84655, sev: 2, count: 6, status: 'new', days: 10, photo: P('c') },
+    { id: 's16', road: 'rrussia', lat: 11.56783, lng: 104.89332, sev: 3, count: 3, status: 'new', days: 2, photo: P('a') },
+    { id: 's17', road: 'rkrom', lat: 11.56651, lng: 104.89640, sev: 1, count: 2, status: 'new', days: 6, photo: P('b') },
+    { id: 's18', road: 'rsisowath', lat: 11.57226, lng: 104.92927, sev: 1, count: 1, status: 'fixed', days: 30, seenDays: 26, fixedDays: 6, photo: P('a'), after: F('b') },
+    { id: 's19', road: 'rkrom', lat: 11.56828, lng: 104.91228, sev: 2, count: 3, status: 'new', days: 9, photo: P('c') },
+    { id: 's20', road: 'r63', lat: 11.55667, lng: 104.87243, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a') },
+    { id: 's21', road: 'r63', lat: 11.55836, lng: 104.87576, sev: 1, count: 1, status: 'new', days: 1, photo: P('a') },
+    { id: 's22', road: 'rnorodom', lat: 11.55305, lng: 104.92879, sev: 2, count: 2, status: 'seen', days: 6, seenDays: 2, photo: P('c') },
+    { id: 's23', road: 'r155', lat: 11.54119, lng: 104.91530, sev: 3, count: 4, status: 'new', days: 3, photo: P('a') },
+    { id: 's24', road: 'r155', lat: 11.53578, lng: 104.91545, sev: 1, count: 1, status: 'new', days: 2, photo: P('b') },
+    { id: 's25', road: 'r598', lat: 11.57319, lng: 104.88802, sev: 3, count: 5, status: 'new', days: 11, photo: P('c') },
+    { id: 's26', road: 'r598', lat: 11.58662, lng: 104.89092, sev: 2, count: 2, status: 'new', days: 4, photo: P('a') },
+    { id: 's27', road: 'rvengsreng', lat: 11.52900, lng: 104.84317, sev: 3, count: 8, status: 'new', days: 14, photo: P('b') },
+    { id: 's28', road: 'rvengsreng', lat: 11.53285, lng: 104.87130, sev: 2, count: 3, status: 'seen', days: 7, seenDays: 3, photo: P('c') },
+    { id: 's29', road: 'r371', lat: 11.52343, lng: 104.89730, sev: 2, count: 3, status: 'new', days: 5, photo: P('a') },
+    { id: 's30', road: 'r371', lat: 11.51922, lng: 104.91665, sev: 1, count: 1, status: 'new', days: 2, photo: P('c') }
   ];
 
   /* Extra example potholes spread along each road, so the map, heatmap and
@@ -71,7 +70,7 @@
   (function addExamples() {
     let seed = 20261208;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    const perRoad = { r271: 3, rnorodom: 3, rmonivong: 4, rsihanouk: 3, rmao: 2, rrussia: 4, rkrom: 3, rsisowath: 3, r217: 3, r598: 2, rvengsreng: 3, r371: 2, r63: 2, r51: 2, r155: 2 };
+    const perRoad = { r271: 3, rnorodom: 3, rmonivong: 4, rsihanouk: 3, rmao: 2, rrussia: 4, rkrom: 3, rsisowath: 3, r598: 2, rvengsreng: 3, r371: 2, r63: 2, r155: 2 };
     const photos = ['a', 'b', 'c'];
     let n = 31;
     IJ.ROADS.forEach((r) => {

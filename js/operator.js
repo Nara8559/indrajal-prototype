@@ -1,3 +1,4 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Operator (authority) side: sign in, dashboard with ranked roads + heatmap, road detail with status updates. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;
@@ -49,6 +50,7 @@
         </form>
         <p class="note blue">${icon('info')}<span>${esc(T.opLoginDemo)}</span></p>
         <a class="crumb" href="#/">${icon('back')}${esc(T.opToHome)}</a>
+        <p class="copy">${esc(T.copyright)}</p>
       </div></section>
       <aside class="op-auth-art" aria-hidden="true">
         <h2>${esc(T.opArtTitle)}</h2><p>${esc(T.opArtText)}</p>
@@ -143,6 +145,7 @@
           </div>
         </section>
         <p class="op-note">${icon('info')}<span>${esc(T.opNote)}</span></p>
+        <p class="copy">${esc(T.copyright)}</p>
       </main></div>`);
     bindTop();
     $('#fx').addEventListener('click', formulaSheet);
@@ -221,6 +224,7 @@
             <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
           </div>
         </section>
+        <p class="copy">${esc(T.copyright)}</p>
       </main></div>`);
     bindTop();
 

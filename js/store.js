@@ -1,3 +1,4 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Local data layer. No backend: everything lives in this browser's localStorage.
    Clusters = potholes on the map (one per spot, with a reporter count).
    Subs     = submissions made on this device, linked to a cluster and to the phone number that made them. */
@@ -5,7 +6,7 @@
   const IJ = window.IJ;
   const V = 'ij1.';
   const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo' };
-  const SEED_V = 2; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const SEED_V = 3; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
   const mem = {};   // holds values whose write to localStorage failed (blocked or full); always newer than storage
   const DAY = 86400000;
 

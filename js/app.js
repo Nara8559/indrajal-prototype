@@ -1,3 +1,4 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Router, landing page and start-up. Hash routes work on GitHub Pages without server config. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;
@@ -54,7 +55,7 @@
         <section class="land-how"><h2>${esc(T.howTitle)}</h2>
           <ol class="how-grid">${T.how.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
         </section>
-        <footer class="land-foot"><span>${esc(T.landNote)}</span><button type="button" class="btn-link" id="reset">${icon('refresh')} ${esc(T.landReset)}</button></footer>
+        <footer class="land-foot"><span>${esc(T.landNote)}</span><button type="button" class="btn-link" id="reset">${icon('refresh')} ${esc(T.landReset)}</button><p class="copy">${esc(T.copyright)}</p></footer>
       </div></div>`;
     $('#reset').addEventListener('click', () => { S.resetAll(); IJ.draft = null; IJ.lastSent = null; U.toast(T.landResetDone); landing(); });
     window.scrollTo(0, 0);

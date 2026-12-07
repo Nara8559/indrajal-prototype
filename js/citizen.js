@@ -1,3 +1,4 @@
+/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Citizen (user) side: login with phone + OTP, consent, map, report, sent, my reports, account. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;
@@ -432,6 +433,7 @@
           <div class="danger-box" id="wdBox" hidden><span>${esc(T.accWithdrawWarn)}</span><button type="button" class="btn btn-danger" id="wdGo">${esc(T.accWithdrawConfirm)}</button></div>
         </div>
         <p class="note blue">${icon('info')}<span>${esc(T.accDemo)}</span></p>
+        <p class="copy">${esc(T.copyright)}</p>
       </div></main>${tabs('acc')}</div>`);
     $('#terms').addEventListener('click', C.termsSheet);
     $('#out').addEventListener('click', () => { S.logout(); IJ.draft = null; IJ.lastSent = null; U.toast(T.accLoggedOut); location.hash = '#/'; });
