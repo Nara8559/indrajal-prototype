@@ -30,6 +30,9 @@
     if (b) b.addEventListener('click', () => { S.opLogout(); location.hash = '#/op/login'; });
   }
   const statusChip = (st) => U.chip('chip-' + st, T.opStatus[st]);
+  const roadName = (r) => r.name || T.otherRoads;
+  /* Re-draw the current screen in place: remove old maps first and keep the scroll position */
+  function rerender(fn) { const y = window.scrollY; U.cleanup(); fn(); window.scrollTo(0, y); }
 
   /* ---------------- Sign in ---------------- */
   O.login = function () {
@@ -49,7 +52,7 @@
       </div></section>
       <aside class="op-auth-art" aria-hidden="true">
         <h2>${esc(T.opArtTitle)}</h2><p>${esc(T.opArtText)}</p>
-        <div class="art-rank">${top3.map((s, i) => `<div><i>${kh(i + 1)}</i><span>${esc(s.road.name)}</span><b>${kh(s.score)}</b></div>`).join('')}</div>
+        <div class="art-rank">${top3.map((s, i) => `<div><i>${kh(i + 1)}</i><span>${esc(roadName(s.road))}</span><b>${kh(s.score)}</b></div>`).join('')}</div>
       </aside></div>`);
     $('#f').addEventListener('submit', (e) => { e.preventDefault(); S.opLogin(); location.hash = '#/op'; });
   };
@@ -62,7 +65,7 @@
   }
   function exportCsv() {
     const rows = [T.csvHead];
-    const d = (ts) => (ts ? new Date(ts).toISOString().slice(0, 10) : '');
+    const d = (ts) => { if (!ts) return ''; const x = new Date(ts); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     S.clusters().forEach((c) => {
       const r = S.road(c.road);
       rows.push([c.id, r.name || T.otherRoads, T.roadType[r.type || 1], c.lat.toFixed(5), c.lng.toFixed(5), T.sev[c.sev][0], c.count, T.opStatus[c.status], d(c.createdAt), d(c.fixedAt)]);
@@ -79,7 +82,7 @@
     const r = S.road(c.road);
     return `<div class="popup"><b>${esc(r.name || T.otherRoads)}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${U.sevChip(c.sev)}${statusChip(c.status)}</div>
       <div style="margin-top:4px">${esc(T.reportersN(kh(c.count)))}</div>
-      ${r.id !== 'rother' ? `<a class="btn btn-dark" href="#/op/road/${esc(r.id)}">${esc(T.openRoad)}</a>` : ''}</div>`;
+      <a class="btn btn-dark" href="#/op/road/${esc(r.id)}">${esc(T.openRoad)}</a></div>`;
   }
   function photoSheet(src) {
     U.sheet(`<div class="ph-photo" style="aspect-ratio:4/3"><img src="${esc(src)}" alt=""></div>`, { label: T.roadPotholes });
@@ -94,18 +97,18 @@
     let reports = 0, danger = 0;
     all.forEach((c) => { n[c.status] += 1; reports += c.count; if (c.status !== 'fixed' && c.sev === 3) danger += 1; });
     const f = O.state.filter;
-    let rows = stats.filter((s) => s.road.id !== 'rother');
+    let rows = stats.slice();
     if (f !== 'all') rows = rows.filter((s) => s.n[f] > 0);
     if (f === 'fixed') rows = rows.slice().sort((a, b) => b.n.fixed - a.n.fixed);
     const visible = f === 'all' ? all : all.filter((c) => c.status === f);
-    const roadCounts = { all: stats.filter((s) => s.road.id !== 'rother').length };
-    ['new', 'seen', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.road.id !== 'rother' && s.n[k] > 0).length; });
+    const roadCounts = { all: stats.length };
+    ['new', 'seen', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.n[k] > 0).length; });
 
     const rowHtml = (s, i) => {
       const tot = s.sevMix[1] + s.sevMix[2] + s.sevMix[3] || 1;
       return `<li><a class="road-row" href="#/op/road/${esc(s.road.id)}">
         <span class="rank-no">${kh(i + 1)}</span>
-        <span class="road-main"><b>${esc(s.road.name)}</b>
+        <span class="road-main"><b>${esc(roadName(s.road))}</b>
           <span class="road-meta">${esc(T.roadType[s.road.type])} · ${esc(T.potholesN(kh(s.open)))} · ${esc(T.reportsN(kh(s.reports)))}${s.n.fixed ? ' · ' + esc(T.fixedN(kh(s.n.fixed))) : ''}</span>
           <span class="sevbar" aria-hidden="true"><i class="b3" style="width:${(s.sevMix[3] / tot) * 100}%"></i><i class="b2" style="width:${(s.sevMix[2] / tot) * 100}%"></i><i class="b1" style="width:${(s.sevMix[1] / tot) * 100}%"></i></span>
         </span>
@@ -144,27 +147,29 @@
     bindTop();
     $('#fx').addEventListener('click', formulaSheet);
     $('#csv').addEventListener('click', exportCsv);
-    $$('[data-f]').forEach((b) => b.addEventListener('click', () => { O.state.filter = b.dataset.f; O.dash(); }));
+    $$('[data-f]').forEach((b) => b.addEventListener('click', () => { O.state.filter = b.dataset.f; rerender(O.dash); }));
 
     const map = U.makeMap($('#omap'), { zoom: 13, zoomControl: true });
     const pts = visible.length ? visible : all;
     if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.lat, c.lng])).pad(0.08));
     const heat = U.heatLayer(f === 'fixed' ? [] : visible);
     const markers = L.layerGroup(visible.map((c) => L.marker([c.lat, c.lng], { icon: U.pinIcon(c), riseOnHover: true }).bindPopup(popupHtml(c))));
-    function setMode(m) {
-      O.state.mapMode = m;
-      $$('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
-      if (m === 'heat' && f !== 'fixed') { map.removeLayer(markers); heat.addTo(map); }
+    // Fixed potholes have no heat, so that filter always shows points without changing the saved choice
+    function setMode(m, byUser) {
+      if (byUser) O.state.mapMode = m;
+      const eff = f === 'fixed' ? 'points' : m;
+      $$('[data-m]').forEach((b) => { b.classList.toggle('on', b.dataset.m === eff); b.disabled = f === 'fixed' && b.dataset.m === 'heat'; });
+      if (eff === 'heat') { map.removeLayer(markers); heat.addTo(map); }
       else { map.removeLayer(heat); markers.addTo(map); }
     }
-    $$('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m)));
-    setMode(f === 'fixed' ? 'points' : O.state.mapMode);
+    $$('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m, true)));
+    setMode(O.state.mapMode);
   };
 
   /* ---------------- Road detail ---------------- */
   O.road = function (id) {
     if (need()) return;
-    const stats = S.roadStats().filter((s) => s.road.id !== 'rother');
+    const stats = S.roadStats();
     const idx = stats.findIndex((s) => s.road.id === id);
     if (idx < 0) return location.replace('#/op');
     const st = stats[idx];
@@ -196,7 +201,7 @@
     mount(`<div class="op">${top()}
       <main class="op-main">
         <a class="crumb" href="#/op">${icon('back')}${esc(T.backToList)}</a>
-        <div class="road-head"><div><h1>${esc(r.name)}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(kh(r.type)))}</span>${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
+        <div class="road-head"><div><h1>${esc(roadName(r))}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(kh(r.type)))}</span>${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
           <div class="score-pill"><span>${esc(T.scoreLabel)}</span><b>${kh(st.score)}</b></div></div>
         <section class="road-stats">
           ${stat('var(--new)', T.opStatus.new, kh(st.n.new))}
@@ -234,12 +239,12 @@
     $$('[data-zoom]').forEach((im) => im.addEventListener('click', () => photoSheet(im.dataset.zoom)));
     $$('[data-act]').forEach((b) => b.addEventListener('click', () => {
       const cid = b.dataset.id;
-      if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); O.road(id); }
-      if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); O.road(id); }
+      if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); rerender(() => O.road(id)); }
+      if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'fix') fixSheet(cid, id);
     }));
     const all = $('#allSeen');
-    if (all) all.addEventListener('click', () => { list.filter((c) => c.status === 'new').forEach((c) => S.setStatus(c.id, 'seen')); U.toast(T.updated); O.road(id); });
+    if (all) all.addEventListener('click', () => { list.filter((c) => c.status === 'new').forEach((c) => S.setStatus(c.id, 'seen')); U.toast(T.updated); rerender(() => O.road(id)); });
   };
 
   /* After-repair photo, then mark fixed */
@@ -264,10 +269,10 @@
     });
     save.addEventListener('click', () => {
       if (!photo) { U.toast(T.fixNeedPhoto); return; }
-      S.setStatus(cid, 'fixed', photo);
+      const ok = S.setStatus(cid, 'fixed', photo);
       U.closeSheet();
-      U.toast(T.updatedFixed);
-      O.road(roadId);
+      U.toast(ok ? T.updatedFixed : T.afterNotSaved);
+      rerender(() => O.road(roadId));
     });
   }
 })();

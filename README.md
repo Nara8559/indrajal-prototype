@@ -29,7 +29,7 @@ Score = sum(reporters × severity weight) × road weight. Severity: small 1, med
 ## Demo tips
 
 - Open `https://nara8559.github.io/indrajal-prototype/?demo=1` before presenting. It resets the example data, logs out, and fixes the location on Street 271 next to a pothole with 11 reports, so the "+1 → 12 people" moment always works indoors. A "use sample photo" button also appears.
-- `?demo=0` switches back to real GPS.
+- `?demo=0` switches back to real GPS and keeps the data already on the device.
 - Both sides share data only inside the same browser on the same device (no backend yet). Open the operator side in a second tab of the same browser to see changes reach "My reports".
 - The landing page has a "reset example data" link at the bottom.
 

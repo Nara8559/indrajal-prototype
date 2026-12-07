@@ -1,19 +1,21 @@
 /* Local data layer. No backend: everything lives in this browser's localStorage.
    Clusters = potholes on the map (one per spot, with a reporter count).
-   Subs     = this user's own submissions, linked to a cluster. */
+   Subs     = submissions made on this device, linked to a cluster and to the phone number that made them. */
 (function () {
   const IJ = window.IJ;
   const V = 'ij1.';
   const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo' };
-  const mem = {}; // fallback when storage is blocked
+  const SEED_V = 2; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const mem = {};   // holds values whose write to localStorage failed (blocked or full); always newer than storage
   const DAY = 86400000;
 
   function read(k, d) {
+    if (k in mem) return JSON.parse(mem[k]);
     try {
       const v = localStorage.getItem(k);
       if (v != null) return JSON.parse(v);
     } catch (e) { /* blocked or corrupt */ }
-    return k in mem ? JSON.parse(mem[k]) : d;
+    return d;
   }
   function write(k, v) {
     const s = JSON.stringify(v);
@@ -56,7 +58,7 @@
   function seed(now) {
     now = now || Date.now();
     const clusters = IJ.SEED.map((s) => ({
-      id: s.id, road: s.road, lat: s.lat, lng: s.lng, sev: s.sev, count: s.count, status: s.status,
+      id: s.id, road: s.road, lat: s.lat, lng: s.lng, sev: s.sev, baseSev: s.sev, count: s.count, status: s.status,
       createdAt: now - s.days * DAY - 3600000 * 3,
       seenAt: s.seenDays != null ? now - s.seenDays * DAY : null,
       fixedAt: s.fixedDays != null ? now - s.fixedDays * DAY : null,
@@ -65,10 +67,20 @@
     const subs = IJ.SEED_MINE.map((m) => ({ id: m.id, cluster: m.cluster, sev: m.sev, at: now - m.days * DAY - 3600000 * 3, photo: null, sample: true }));
     write(K.clusters, clusters);
     write(K.subs, subs);
-    write(K.seeded, 1);
+    write(K.seeded, SEED_V);
   }
-  function ensureSeed() { if (!read(K.seeded, 0)) seed(); }
+  /* First visit: seed. Older example data: replace it, but keep the reports people made on this device. */
+  function ensureSeed() {
+    const v = read(K.seeded, 0);
+    if (v === SEED_V) return;
+    const keepC = v ? clusters().filter((c) => !c.sample) : [];
+    const keepS = v ? subs().filter((s) => !s.sample && keepC.some((c) => c.id === s.cluster)) : [];
+    seed();
+    if (keepC.length) saveClusters(clusters().concat(keepC));
+    if (keepS.length) saveSubs(keepS.concat(subs()));
+  }
   function resetAll() {
+    pending = null;
     remove(K.session); remove(K.op);
     seed();
   }
@@ -90,6 +102,13 @@
   let seq = 0;
   function uid(p) { seq += 1; return p + Date.now().toString(36) + '-' + seq.toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
+  /* The signed-in person's reports (plus the shared sample ones) */
+  function mySubs() {
+    const s = session();
+    const phone = s && s.consentAt ? s.phone : null;
+    return subs().filter((x) => x.sample || (phone && x.phone === phone));
+  }
+
   /* Add a citizen report. Merges into an open pothole within MERGE_M metres. */
   function addReport({ lat, lng, sev, photo }) {
     const all = clusters();
@@ -105,6 +124,7 @@
     let c, merged = false;
     if (near && nd <= IJ.MERGE_M) {
       c = near; merged = true;
+      if (c.sample && c.baseSev == null) c.baseSev = c.sev;
       c.count += 1;
       c.sev = Math.max(c.sev, sev);
     } else {
@@ -112,17 +132,18 @@
       c = { id: uid('c'), road: r ? r.id : 'rother', lat, lng, sev, count: 1, status: 'new', createdAt: now, seenAt: null, fixedAt: null, photo: null, photoSub: subId, after: null };
       all.push(c);
     }
-    saveClusters(all);
+    const okC = saveClusters(all);
     const list = subs();
-    const sub = { id: subId, cluster: c.id, sev, at: now, photo: photo || null };
+    const s = session();
+    const sub = { id: subId, cluster: c.id, sev, at: now, photo: photo || null, phone: s ? s.phone : null };
     list.unshift(sub);
-    let ok = saveSubs(list);
+    let okS = saveSubs(list);
     let lostPhoto = false;
-    if (!ok && photo) { // storage full: keep the report, drop the photo
+    if (!okS && photo) { // storage full: keep the report, drop the photo
       sub.photo = null; lostPhoto = true;
-      ok = saveSubs(list);
+      okS = saveSubs(list);
     }
-    return { cluster: c, merged, sub, lostPhoto };
+    return { cluster: c, merged, sub, lostPhoto, saved: okC && okS };
   }
 
   function deleteSub(id) {
@@ -135,10 +156,23 @@
     const ci = all.findIndex((c) => c.id === sub.cluster);
     let removedCluster = null, prev = null;
     if (ci >= 0) {
-      prev = { count: all[ci].count, photoSub: all[ci].photoSub };
-      all[ci].count = Math.max(0, all[ci].count - 1);
-      if (all[ci].count === 0 && !all[ci].sample) { removedCluster = all.splice(ci, 1)[0]; }
-      else if (all[ci].photoSub === sub.id && sub.photo) { all[ci].photo = sub.photo; all[ci].photoSub = null; }
+      const cl = all[ci];
+      prev = { count: cl.count, photoSub: cl.photoSub, sev: cl.sev };
+      cl.count = Math.max(0, cl.count - 1);
+      if (cl.count === 0 && !cl.sample) {
+        removedCluster = all.splice(ci, 1)[0];
+      } else {
+        // the deleted photo must not stay on the public pothole: switch to another report's photo, or the sample picture
+        if (cl.photoSub === sub.id) {
+          const alt = list.find((x) => x.cluster === cl.id && x.photo);
+          cl.photoSub = alt ? alt.id : null;
+        }
+        // severity: recompute without this report
+        const rest = list.filter((x) => x.cluster === cl.id).map((x) => x.sev);
+        const base = cl.sample ? (cl.baseSev != null ? cl.baseSev : cl.sev) : 0;
+        const sev = Math.max(base, ...rest);
+        if (sev > 0) cl.sev = sev;
+      }
       saveClusters(all);
     }
     return function undo() {
@@ -147,7 +181,7 @@
       if (removedCluster) a.push(removedCluster);
       else {
         const c = a.find((x) => x.id === sub.cluster);
-        if (c && prev) { c.count = prev.count; if (prev.photoSub) { c.photoSub = prev.photoSub; if (c.photo === sub.photo) c.photo = null; } }
+        if (c && prev) { c.count = prev.count; c.photoSub = prev.photoSub; c.sev = prev.sev; }
       }
       saveClusters(a);
     };
@@ -162,9 +196,7 @@
     if (status === 'new') { c.seenAt = null; c.fixedAt = null; c.after = null; }
     if (status === 'seen') { c.seenAt = c.seenAt || now; c.fixedAt = null; }
     if (status === 'fixed') { c.seenAt = c.seenAt || now; c.fixedAt = now; if (after) c.after = after; }
-    let ok = saveClusters(all);
-    if (!ok && after && after.startsWith('data:')) { c.after = IJ.SAMPLE_AFTER[0]; ok = saveClusters(all); }
-    return ok;
+    return saveClusters(all);
   }
 
   /* Road ranking: score = sum(count x severity) x road weight, open potholes only */
@@ -190,16 +222,25 @@
       .sort((a, b) => b.score - a.score || b.reports - a.reports);
   }
 
-  /* ---------- citizen session ---------- */
-  const session = () => read(K.session, null);
-  function setPhone(phone) { write(K.session, { phone, verifiedAt: null, consentAt: null }); }
-  function verify() { const s = session(); if (s) { s.verifiedAt = Date.now(); write(K.session, s); } }
-  function consent() { const s = session(); if (s) { s.consentAt = Date.now(); s.consentVersion = 1; write(K.session, s); } }
-  function logout() { remove(K.session); }
+  /* ---------- citizen session ----------
+     Before consent, the phone number lives only in memory (nothing is written to the device).
+     It is saved only when the person ticks the consent box. */
+  let pending = null;
+  const session = () => pending || read(K.session, null);
+  function setPhone(phone) { remove(K.session); pending = { phone, verifiedAt: null, consentAt: null }; }
+  function verify() { if (pending) pending.verifiedAt = Date.now(); }
+  function consent() {
+    const s = session();
+    if (!s) return;
+    s.consentAt = Date.now(); s.consentVersion = 1;
+    write(K.session, s);
+    pending = null;
+  }
+  function logout() { pending = null; remove(K.session); }
   function withdraw() {
-    // delete this user's submissions and their effect on counts, then the session
-    subs().slice().forEach((s) => deleteSub(s.id));
-    saveSubs([]);
+    // delete this person's own reports (and their effect on counts, severity and photos), then the phone number
+    mySubs().filter((s) => !s.sample).forEach((s) => deleteSub(s.id));
+    pending = null;
     remove(K.session);
   }
   function citizenState() {
@@ -217,7 +258,7 @@
 
   IJ.store = {
     K, ensureSeed, resetAll, isDemo, setDemo,
-    clusters, cluster, subs, photoOf, addReport, deleteSub, setStatus, roadStats, road, roadAt, dist,
+    clusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, setStatus, roadStats, road, roadAt, dist,
     session, setPhone, verify, consent, logout, withdraw, citizenState,
     opLoggedIn, opLogin, opLogout
   };

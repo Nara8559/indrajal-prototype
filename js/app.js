@@ -24,7 +24,7 @@
     document.body.className = 'm-land';
     const all = S.clusters();
     const reports = all.reduce((t, c) => t + c.count, 0);
-    const roads = S.roadStats().filter((s) => s.open > 0).length;
+    const roads = S.roadStats().filter((s) => s.open > 0 && s.road.id !== 'rother').length;
     const fixed = all.filter((c) => c.status === 'fixed').length;
     const st = S.citizenState();
     document.getElementById('app').innerHTML = `<div class="land">
@@ -88,10 +88,10 @@
     const q = new URLSearchParams(location.search);
     if (q.has('demo')) {
       // ?demo=1 : presenter mode (fixed location on Street 271, fresh sample data, logged out)
-      // ?demo=0 : back to normal mode with real GPS
+      // ?demo=0 : back to normal mode with real GPS (keeps the data on this device)
       const on = q.get('demo') !== '0';
       S.setDemo(on);
-      S.resetAll();
+      if (on) S.resetAll();
       history.replaceState(null, '', location.pathname + (location.hash || '#/'));
     }
     S.ensureSeed();

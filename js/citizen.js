@@ -68,7 +68,7 @@
       const d = normPhone(inp.value);
       if (!phoneOk(d)) { err.hidden = false; inp.focus(); return; }
       S.setPhone(d);
-      location.hash = '#/c/otp';
+      location.replace('#/c/otp');
     });
   };
 
@@ -109,7 +109,7 @@
       busy = true;
       go.innerHTML = `<span class="spin"></span>${esc(T.otpVerifying)}`;
       go.disabled = true;
-      U.later(() => { S.verify(); location.hash = '#/c/consent'; }, 700);
+      U.later(() => { S.verify(); location.replace('#/c/consent'); }, 700);
     }
     go.addEventListener('click', verify);
     let left = 30;
@@ -155,9 +155,9 @@
         navigator.geolocation.getCurrentPosition(() => { }, (e) => { if (e && e.code === 1) U.toast(T.locDenied); }, { timeout: 12000, maximumAge: 60000 });
       }
       U.toast(T.welcome);
-      location.hash = '#/c';
+      location.replace('#/c');
     });
-    $('#no').addEventListener('click', () => { S.logout(); U.toast(T.consentNeeded); location.hash = '#/'; });
+    $('#no').addEventListener('click', () => { S.logout(); IJ.draft = null; IJ.lastSent = null; U.toast(T.consentNeeded); location.replace('#/'); });
   };
 
   /* ---------------- Location ---------------- */
@@ -191,6 +191,7 @@
 
   C.home = function () {
     if (needAuth()) return;
+    IJ.draft = null; IJ.lastSent = null; // back button must not reopen an old report
     const demo = S.isDemo();
     mount(`<div class="capp">${topBrand()}
       <main class="c-body c-body--map">
@@ -245,11 +246,11 @@
   function startReport(sample) {
     const d = (IJ.draft = { photo: null, loc: null, locState: 'pending', onLoc: null });
     getLoc().then((p) => {
-      if (IJ.draft !== d) return;
+      if (IJ.draft !== d || d.locState === 'manual') return;
       if (inCity(p)) { d.loc = p; d.locState = 'ok'; } else { d.locState = 'fail'; }
       if (d.onLoc) d.onLoc();
     }).catch(() => {
-      if (IJ.draft !== d) return;
+      if (IJ.draft !== d || d.locState === 'manual') return;
       d.locState = 'fail';
       if (d.onLoc) d.onLoc();
     });
@@ -329,16 +330,17 @@
     let sent = false;
     $$('.sev-card').forEach((b) => b.addEventListener('click', () => {
       if (sent) return;
-      if (!d.loc) { U.toast(T.needLoc); if (!big) bigMap(true); return; }
+      if (S.citizenState() !== 'ok') { IJ.draft = null; location.replace('#/c/login'); return; }
+      if (!d.loc) { U.toast(d.locState === 'pending' ? T.locating : T.needLoc); if (d.locState !== 'pending' && !big) bigMap(true); return; }
       sent = true;
       b.classList.add('picked');
       const sev = +b.dataset.sev;
       const res = S.addReport({ lat: d.loc.lat, lng: d.loc.lng, sev, photo: d.photo });
-      if (res.lostPhoto) U.toast(T.storageFull);
+      if (!res.saved) U.toast(T.notSaved); else if (res.lostPhoto) U.toast(T.storageFull);
       IJ.lastSent = { clusterId: res.cluster.id, subId: res.sub.id };
       IJ.draft = null;
       try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) { }
-      U.later(() => { location.hash = '#/c/sent'; }, 220);
+      U.later(() => { location.replace('#/c/sent'); }, 220);
     }));
   };
 
@@ -396,7 +398,7 @@
   }
   C.mine = function () {
     if (needAuth()) return;
-    const subs = S.subs().filter((s) => S.cluster(s.cluster));
+    const subs = S.mySubs().filter((s) => S.cluster(s.cluster));
     mount(`<div class="capp">${topTitle(T.mineTitle, null, demoChip())}
       <main class="c-body"><div class="c-pad">
         ${subs.length ? `<div class="page-head"><span>${esc(T.mineCount(kh(subs.length)))}</span><span>${esc(T.savedOnDevice)}</span></div>${subs.map(repCard).join('')}`
@@ -414,7 +416,7 @@
   C.account = function () {
     if (needAuth()) return;
     const s = S.session();
-    const n = S.subs().length;
+    const n = S.mySubs().filter((x) => S.cluster(x.cluster)).length;
     mount(`<div class="capp">${topTitle(T.accTitle, null, demoChip())}
       <main class="c-body"><div class="c-pad">
         <div class="profile"><span class="avatar">${icon('user')}</span><div><b>${esc(T.countryCode)} ${esc(U.maskPhone(s.phone))}</b><small>${icon('check')}${esc(T.accVerified)}</small></div></div>
@@ -432,8 +434,8 @@
         <p class="note blue">${icon('info')}<span>${esc(T.accDemo)}</span></p>
       </div></main>${tabs('acc')}</div>`);
     $('#terms').addEventListener('click', C.termsSheet);
-    $('#out').addEventListener('click', () => { S.logout(); U.toast(T.accLoggedOut); location.hash = '#/'; });
+    $('#out').addEventListener('click', () => { S.logout(); IJ.draft = null; IJ.lastSent = null; U.toast(T.accLoggedOut); location.hash = '#/'; });
     $('#wd').addEventListener('click', () => { const b = $('#wdBox'); b.hidden = !b.hidden; if (!b.hidden) $('#wdGo').focus(); });
-    $('#wdGo').addEventListener('click', () => { S.withdraw(); U.toast(T.accWithdrawn); location.hash = '#/'; });
+    $('#wdGo').addEventListener('click', () => { S.withdraw(); IJ.draft = null; IJ.lastSent = null; U.toast(T.accWithdrawn); location.hash = '#/'; });
   };
 })();
