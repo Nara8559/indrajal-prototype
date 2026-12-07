@@ -1,0 +1,273 @@
+/* Operator (authority) side: sign in, dashboard with ranked roads + heatmap, road detail with status updates. */
+(function () {
+  const IJ = window.IJ, U = IJ.ui, S = IJ.store;
+  const { kh, esc, icon, $, $$ } = U;
+  const O = (IJ.op = {});
+  const app = () => document.getElementById('app');
+  O.state = { filter: 'all', mapMode: 'heat' };
+
+  function mount(html) {
+    document.body.className = 'm-op';
+    app().innerHTML = html;
+    window.scrollTo(0, 0);
+  }
+  function need() {
+    if (S.opLoggedIn()) return false;
+    location.replace('#/op/login');
+    return true;
+  }
+  function top() {
+    return `<header class="op-top"><div class="op-top-in">
+      <a class="brand" href="#/op"><img src="assets/icon.svg" alt=""><span><b>${T.brand}</b><small>${esc(T.opLoginTitle)}</small></span></a>
+      <nav class="op-nav"><a href="#/op" class="on">${esc(T.opNavDash)}</a></nav>
+      <span class="op-sp"></span>
+      <div class="op-user"><span class="av">ម</span><span>${esc(T.opUserName)}</span></div>
+      <button class="icon-btn" id="opOut" type="button" aria-label="${esc(T.opLogout)}" title="${esc(T.opLogout)}">${icon('logout')}</button>
+    </div></header>`;
+  }
+  function bindTop() {
+    const b = $('#opOut');
+    if (b) b.addEventListener('click', () => { S.opLogout(); location.hash = '#/op/login'; });
+  }
+  const statusChip = (st) => U.chip('chip-' + st, T.opStatus[st]);
+
+  /* ---------------- Sign in ---------------- */
+  O.login = function () {
+    if (S.opLoggedIn()) return location.replace('#/op');
+    const top3 = S.roadStats().slice(0, 3);
+    mount(`<div class="op-auth">
+      <section class="op-auth-form"><div class="op-auth-in">
+        <a class="brand" href="#/"><img src="assets/icon.svg" alt=""><span><b>${T.brand}</b><small>${esc(T.motto)}</small></span></a>
+        <div><h1>${esc(T.opLoginTitle)}</h1><p class="lead">${esc(T.opLoginLead)}</p></div>
+        <form id="f" style="display:grid;gap:14px">
+          <div class="field"><label for="uid">${esc(T.opUserLabel)}</label><input class="text-field" id="uid" value="${kh('02715')}" autocomplete="username"></div>
+          <div class="field"><label for="pw">${esc(T.opPassLabel)}</label><input class="text-field" id="pw" type="password" value="demo1234" autocomplete="current-password"></div>
+          <button class="btn btn-dark btn-lg btn-block" type="submit">${esc(T.opLoginBtn)}</button>
+        </form>
+        <p class="note blue">${icon('info')}<span>${esc(T.opLoginDemo)}</span></p>
+        <a class="crumb" href="#/">${icon('back')}${esc(T.opToHome)}</a>
+      </div></section>
+      <aside class="op-auth-art" aria-hidden="true">
+        <h2>${esc(T.opArtTitle)}</h2><p>${esc(T.opArtText)}</p>
+        <div class="art-rank">${top3.map((s, i) => `<div><i>${kh(i + 1)}</i><span>${esc(s.road.name)}</span><b>${kh(s.score)}</b></div>`).join('')}</div>
+      </aside></div>`);
+    $('#f').addEventListener('submit', (e) => { e.preventDefault(); S.opLogin(); location.hash = '#/op'; });
+  };
+
+  /* ---------------- Helpers ---------------- */
+  function formulaSheet() {
+    U.sheet(`<h2>${esc(T.formulaTitle)}</h2><div class="formula-box">${esc(T.formula)}</div>
+      <p>${esc(T.formulaSev)}</p><p>${esc(T.formulaRoad)}</p><p class="field-hint">${esc(T.formulaNote)}</p>
+      <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.formulaTitle });
+  }
+  function exportCsv() {
+    const rows = [T.csvHead];
+    const d = (ts) => (ts ? new Date(ts).toISOString().slice(0, 10) : '');
+    S.clusters().forEach((c) => {
+      const r = S.road(c.road);
+      rows.push([c.id, r.name || T.otherRoads, T.roadType[r.type || 1], c.lat.toFixed(5), c.lng.toFixed(5), T.sev[c.sev][0], c.count, T.opStatus[c.status], d(c.createdAt), d(c.fixedAt)]);
+    });
+    const csv = '﻿' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'indrajal-reports.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 800);
+    U.toast(T.opExported);
+  }
+  function popupHtml(c) {
+    const r = S.road(c.road);
+    return `<div class="popup"><b>${esc(r.name || T.otherRoads)}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${U.sevChip(c.sev)}${statusChip(c.status)}</div>
+      <div style="margin-top:4px">${esc(T.reportersN(kh(c.count)))}</div>
+      ${r.id !== 'rother' ? `<a class="btn btn-dark" href="#/op/road/${esc(r.id)}">${esc(T.openRoad)}</a>` : ''}</div>`;
+  }
+  function photoSheet(src) {
+    U.sheet(`<div class="ph-photo" style="aspect-ratio:4/3"><img src="${esc(src)}" alt=""></div>`, { label: T.roadPotholes });
+  }
+
+  /* ---------------- Dashboard ---------------- */
+  O.dash = function () {
+    if (need()) return;
+    const all = S.clusters();
+    const stats = S.roadStats();
+    const n = { new: 0, seen: 0, fixed: 0 };
+    let reports = 0, danger = 0;
+    all.forEach((c) => { n[c.status] += 1; reports += c.count; if (c.status !== 'fixed' && c.sev === 3) danger += 1; });
+    const f = O.state.filter;
+    let rows = stats.filter((s) => s.road.id !== 'rother');
+    if (f !== 'all') rows = rows.filter((s) => s.n[f] > 0);
+    if (f === 'fixed') rows = rows.slice().sort((a, b) => b.n.fixed - a.n.fixed);
+    const visible = f === 'all' ? all : all.filter((c) => c.status === f);
+    const roadCounts = { all: stats.filter((s) => s.road.id !== 'rother').length };
+    ['new', 'seen', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.road.id !== 'rother' && s.n[k] > 0).length; });
+
+    const rowHtml = (s, i) => {
+      const tot = s.sevMix[1] + s.sevMix[2] + s.sevMix[3] || 1;
+      return `<li><a class="road-row" href="#/op/road/${esc(s.road.id)}">
+        <span class="rank-no">${kh(i + 1)}</span>
+        <span class="road-main"><b>${esc(s.road.name)}</b>
+          <span class="road-meta">${esc(T.roadType[s.road.type])} · ${esc(T.potholesN(kh(s.open)))} · ${esc(T.reportsN(kh(s.reports)))}${s.n.fixed ? ' · ' + esc(T.fixedN(kh(s.n.fixed))) : ''}</span>
+          <span class="sevbar" aria-hidden="true"><i class="b3" style="width:${(s.sevMix[3] / tot) * 100}%"></i><i class="b2" style="width:${(s.sevMix[2] / tot) * 100}%"></i><i class="b1" style="width:${(s.sevMix[1] / tot) * 100}%"></i></span>
+        </span>
+        <span class="road-score"><b>${kh(s.score)}</b><span>${esc(T.scoreLabel)}</span></span>
+      </a></li>`;
+    };
+    const kpi = (k, label, val, sub) => `<div class="kpi" style="--k:${k}"><span>${esc(label)}</span><b>${kh(val)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    const filt = (key, label) => `<button type="button" data-f="${key}" class="${f === key ? 'on' : ''}" aria-pressed="${f === key}">${esc(label)}<em>${kh(roadCounts[key])}</em></button>`;
+
+    mount(`<div class="op">${top()}
+      <main class="op-main">
+        <div class="op-head"><div><h1>${esc(T.opDashTitle)}</h1><p>${esc(T.opDashSub(U.fmtDate(Date.now()) + ' ' + U.fmtTime(Date.now())))}</p></div>
+          <div class="op-actions"><button class="btn btn-outline btn-sm" id="fx" type="button">${icon('info')}${esc(T.formulaBtn)}</button><button class="btn btn-dark btn-sm" id="csv" type="button">${icon('download')}${esc(T.opExport)}</button></div></div>
+        <section class="kpis">
+          ${kpi('var(--ink)', T.kpiTotal, reports, T.kpiTotalSub(kh(all.length)))}
+          ${kpi('var(--new)', T.kpiNew, n.new, T.kpiUnit)}
+          ${kpi('var(--seen)', T.kpiSeen, n.seen, T.kpiUnit)}
+          ${kpi('var(--fixed)', T.kpiFixed, n.fixed, T.kpiUnit)}
+          ${kpi('var(--s3)', T.kpiDanger, danger, T.kpiUnit)}
+        </section>
+        <section class="op-grid">
+          <div class="card">
+            <div class="card-h"><div><h2>${esc(T.rankTitle)}</h2><p>${esc(T.rankSub)}</p></div></div>
+            <div class="filters" role="group">${filt('all', T.filterAll)}${filt('new', T.opStatus.new)}${filt('seen', T.opStatus.seen)}${filt('fixed', T.opStatus.fixed)}</div>
+            ${rows.length ? `<ol class="road-list">${rows.map(rowHtml).join('')}</ol>` : `<p class="field-hint" style="padding:16px">${esc(T.emptyFilter)}</p>`}
+          </div>
+          <div class="card mapcard">
+            <div class="card-h"><h2>${esc(T.mapTitle)}</h2>
+              <div class="seg" role="group"><button type="button" data-m="heat" class="${O.state.mapMode === 'heat' ? 'on' : ''}">${esc(T.mapHeat)}</button><button type="button" data-m="points" class="${O.state.mapMode === 'points' ? 'on' : ''}">${esc(T.mapPoints)}</button></div></div>
+            <div class="map-wrap"><div id="omap" class="map" role="application" aria-label="${esc(T.mapTitle)}"></div></div>
+            <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
+          </div>
+        </section>
+        <p class="op-note">${icon('info')}<span>${esc(T.opNote)}</span></p>
+      </main></div>`);
+    bindTop();
+    $('#fx').addEventListener('click', formulaSheet);
+    $('#csv').addEventListener('click', exportCsv);
+    $$('[data-f]').forEach((b) => b.addEventListener('click', () => { O.state.filter = b.dataset.f; O.dash(); }));
+
+    const map = U.makeMap($('#omap'), { zoom: 13, zoomControl: true });
+    const pts = visible.length ? visible : all;
+    if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.lat, c.lng])).pad(0.08));
+    const heat = U.heatLayer(f === 'fixed' ? [] : visible);
+    const markers = L.layerGroup(visible.map((c) => L.marker([c.lat, c.lng], { icon: U.pinIcon(c), riseOnHover: true }).bindPopup(popupHtml(c))));
+    function setMode(m) {
+      O.state.mapMode = m;
+      $$('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+      if (m === 'heat' && f !== 'fixed') { map.removeLayer(markers); heat.addTo(map); }
+      else { map.removeLayer(heat); markers.addTo(map); }
+    }
+    $$('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m)));
+    setMode(f === 'fixed' ? 'points' : O.state.mapMode);
+  };
+
+  /* ---------------- Road detail ---------------- */
+  O.road = function (id) {
+    if (need()) return;
+    const stats = S.roadStats().filter((s) => s.road.id !== 'rother');
+    const idx = stats.findIndex((s) => s.road.id === id);
+    if (idx < 0) return location.replace('#/op');
+    const st = stats[idx];
+    const r = st.road;
+    const order = { new: 0, seen: 1, fixed: 2 };
+    const list = st.clusters.slice().sort((a, b) => order[a.status] - order[b.status] || (b.count * b.sev) - (a.count * a.sev));
+    const reporters = st.clusters.reduce((t, c) => t + c.count, 0);
+    const oldest = st.oldest ? U.daysSince(st.oldest) : 0;
+    const stat = (k, label, val) => `<div class="kpi" style="--k:${k}"><span>${esc(label)}</span><b>${val}</b></div>`;
+
+    const item = (c) => {
+      const photo = S.photoOf(c);
+      const days = U.daysSince(c.createdAt);
+      let actions = '';
+      if (c.status === 'new') actions = `<button type="button" class="btn btn-blue btn-sm" data-act="seen" data-id="${esc(c.id)}">${icon('eye')}${esc(T.markSeen)}</button>`;
+      if (c.status === 'seen') actions = `<button type="button" class="btn btn-green btn-sm" data-act="fix" data-id="${esc(c.id)}">${icon('check')}${esc(T.markFixed)}</button>`;
+      if (c.status === 'fixed') actions = `<span class="field-hint">${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span><button type="button" class="btn-link" data-act="reopen" data-id="${esc(c.id)}">${esc(T.reopen)}</button>`;
+      const media = c.status === 'fixed' && c.after
+        ? `<div class="ba"><figure><img src="${esc(photo)}" alt="" loading="lazy"><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt="" loading="lazy"><figcaption>${esc(T.after)}</figcaption></figure></div>`
+        : '';
+      return `<li class="ph-item" id="p-${esc(c.id)}">
+        <div class="ph-item-top"><img src="${esc(photo)}" alt="" loading="lazy" data-zoom="${esc(photo)}">
+          <div><div class="chips">${U.sevChip(c.sev)}${statusChip(c.status)}</div>
+            <b>${esc(T.reportersN(kh(c.count)))}</b>
+            <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}</small></div></div>
+        ${media}<div class="ph-actions">${actions}</div></li>`;
+    };
+
+    mount(`<div class="op">${top()}
+      <main class="op-main">
+        <a class="crumb" href="#/op">${icon('back')}${esc(T.backToList)}</a>
+        <div class="road-head"><div><h1>${esc(r.name)}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(kh(r.type)))}</span>${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
+          <div class="score-pill"><span>${esc(T.scoreLabel)}</span><b>${kh(st.score)}</b></div></div>
+        <section class="road-stats">
+          ${stat('var(--new)', T.opStatus.new, kh(st.n.new))}
+          ${stat('var(--seen)', T.opStatus.seen, kh(st.n.seen))}
+          ${stat('var(--fixed)', T.opStatus.fixed, kh(st.n.fixed))}
+          ${stat('var(--ink)', T.statReporters, kh(reporters))}
+          ${stat('var(--s3)', T.statOldest, esc(T.daysN(kh(oldest))))}
+        </section>
+        <section class="op-grid">
+          <div class="card">
+            <div class="card-h"><h2>${esc(T.roadPotholes)}</h2>${st.n.new ? `<button type="button" class="btn btn-outline btn-sm" id="allSeen">${icon('eye')}${esc(T.markAllSeen)}</button>` : ''}</div>
+            <ul class="ph-list">${list.map(item).join('')}</ul>
+          </div>
+          <div class="card mapcard">
+            <div class="card-h"><h2>${esc(T.mapTitle)}</h2></div>
+            <div class="map-wrap"><div id="rmapop" class="map" role="application" aria-label="${esc(T.mapTitle)}"></div></div>
+            <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
+          </div>
+        </section>
+      </main></div>`);
+    bindTop();
+
+    const map = U.makeMap($('#rmapop'), { zoom: 15, zoomControl: true });
+    if (r.line.length) {
+      L.polyline(r.line, { color: '#16191D', weight: 9, opacity: 0.18, interactive: false }).addTo(map);
+      L.polyline(r.line, { color: '#F5B800', weight: 4, opacity: 0.95, dashArray: '10 8', interactive: false }).addTo(map);
+    }
+    const pts = r.line.concat(list.map((c) => [c.lat, c.lng]));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
+    list.forEach((c) => L.marker([c.lat, c.lng], { icon: U.pinIcon(c) }).on('click', () => {
+      const el = document.getElementById('p-' + c.id);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.boxShadow = '0 0 0 3px var(--brand)'; setTimeout(() => { el.style.boxShadow = ''; }, 1400); }
+    }).addTo(map));
+
+    $$('[data-zoom]').forEach((im) => im.addEventListener('click', () => photoSheet(im.dataset.zoom)));
+    $$('[data-act]').forEach((b) => b.addEventListener('click', () => {
+      const cid = b.dataset.id;
+      if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); O.road(id); }
+      if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); O.road(id); }
+      if (b.dataset.act === 'fix') fixSheet(cid, id);
+    }));
+    const all = $('#allSeen');
+    if (all) all.addEventListener('click', () => { list.filter((c) => c.status === 'new').forEach((c) => S.setStatus(c.id, 'seen')); U.toast(T.updated); O.road(id); });
+  };
+
+  /* After-repair photo, then mark fixed */
+  function fixSheet(cid, roadId) {
+    let photo = null;
+    const sh = U.sheet(`<h2>${esc(T.fixSheetTitle)}</h2><p class="field-hint">${esc(T.fixSheetText)}</p>
+      <div class="fix-preview" id="fp">${icon('image')}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="btn btn-outline" for="fixFile" style="cursor:pointer">${icon('camera')}${esc(T.fixPick)}</label>
+        <button type="button" class="btn btn-outline" id="fixSample">${icon('image')}${esc(T.fixSample)}</button>
+      </div>
+      <input type="file" id="fixFile" accept="image/*" hidden>
+      <button type="button" class="btn btn-green btn-lg" id="fixSave" disabled>${icon('check')}${esc(T.markFixed)}</button>
+      <button type="button" class="btn-link" data-close style="justify-self:center;color:var(--muted)">${esc(T.cancel)}</button>`, { label: T.fixSheetTitle });
+    const fp = $('#fp', sh.el), save = $('#fixSave', sh.el);
+    const show = (src) => { photo = src; fp.innerHTML = `<img src="${esc(src)}" alt="">`; save.disabled = false; };
+    $('#fixSample', sh.el).addEventListener('click', () => show(IJ.SAMPLE_AFTER[Math.floor(Date.now() / 1000) % IJ.SAMPLE_AFTER.length]));
+    $('#fixFile', sh.el).addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try { show(await U.shrinkPhoto(f, 720)); } catch (err) { U.toast(T.photoError); }
+    });
+    save.addEventListener('click', () => {
+      if (!photo) { U.toast(T.fixNeedPhoto); return; }
+      S.setStatus(cid, 'fixed', photo);
+      U.closeSheet();
+      U.toast(T.updatedFixed);
+      O.road(roadId);
+    });
+  }
+})();

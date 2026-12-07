@@ -1,0 +1,13 @@
+{
+  "name": "Indrajal",
+  "short_name": "Indrajal",
+  "description": "រាយការណ៍រណ្ដៅលើផ្លូវ ក្នុងរាជធានីភ្នំពេញ",
+  "lang": "km",
+  "start_url": "./#/c",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E2328",
+  "theme_color": "#1E2328",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
