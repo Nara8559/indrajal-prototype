@@ -269,7 +269,7 @@
       <main class="c-body"><div class="c-pad">
         <div class="rate-top" id="rt">
           <figure class="rate-photo" style="margin:0"><img id="ph" src="${esc(d.photo)}" alt="${esc(T.photoAlt)}"><button class="retake" id="retake" type="button">${icon('camera')}${esc(T.retake)}</button></figure>
-          <div class="rate-map"><div id="rmap" role="application" aria-label="${esc(T.locTapHint)}"></div></div>
+          <div class="rate-map"><div id="rmap" class="map" role="application" aria-label="${esc(T.locTapHint)}"></div></div>
         </div>
         <div class="loc-line" id="ll" aria-live="polite"></div>
         <div class="q"><h2>${esc(T.q)}</h2><p>${esc(T.qHint)}</p></div>
@@ -387,9 +387,9 @@
     const r = S.road(c.road);
     const photo = sub.photo || S.photoOf(c);
     const media = c.status === 'fixed' && c.after
-      ? `<div class="ba"><figure><img src="${esc(photo)}" alt="" loading="lazy"><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt="" loading="lazy"><figcaption>${esc(T.after)}</figcaption></figure></div>
+      ? `<div class="ba"><figure><img src="${esc(photo)}" alt=""><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt=""><figcaption>${esc(T.after)}</figcaption></figure></div>
          <div><b style="font-size:17px">${esc(r.name || T.locOtherRoad)}</b><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-fixed', T.status.fixed)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div>`
-      : `<div class="rep-row"><img src="${esc(photo)}" alt="" loading="lazy"><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-' + c.status, T.status[c.status])}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>`;
+      : `<div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-' + c.status, T.status[c.status])}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>`;
     return `<article class="rep-card">${media}${track(sub, c)}
       <div class="rep-foot"><span>${icon('people', '')} ${esc(T.peopleReported(kh(c.count)))}</span>
       <button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button></div></article>`;

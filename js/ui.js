@@ -50,6 +50,7 @@
   function sheet(html, opts) {
     opts = opts || {};
     closeSheet();
+    hideToast();
     const wrap = document.createElement('div');
     wrap.className = 'sheet-wrap' + (opts.cls ? ' ' + opts.cls : '');
     wrap.innerHTML = `<div class="sheet-scrim" data-close></div>
