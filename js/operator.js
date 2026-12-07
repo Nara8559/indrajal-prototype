@@ -151,7 +151,7 @@
 
     const map = U.makeMap($('#omap'), { zoom: 13, zoomControl: true });
     const pts = visible.length ? visible : all;
-    if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.lat, c.lng])).pad(0.08));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.lat, c.lng])).pad(0.08), { animate: false });
     const heat = U.heatLayer(f === 'fixed' ? [] : visible);
     const markers = L.layerGroup(visible.map((c) => L.marker([c.lat, c.lng], { icon: U.pinIcon(c), riseOnHover: true }).bindPopup(popupHtml(c))));
     // Fixed potholes have no heat, so that filter always shows points without changing the saved choice
@@ -230,7 +230,7 @@
       L.polyline(r.line, { color: '#F5B800', weight: 4, opacity: 0.95, dashArray: '10 8', interactive: false }).addTo(map);
     }
     const pts = r.line.concat(list.map((c) => [c.lat, c.lng]));
-    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15), { animate: false });
     list.forEach((c) => L.marker([c.lat, c.lng], { icon: U.pinIcon(c) }).on('click', () => {
       const el = document.getElementById('p-' + c.id);
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.boxShadow = '0 0 0 3px var(--brand)'; setTimeout(() => { el.style.boxShadow = ''; }, 1400); }

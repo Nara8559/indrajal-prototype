@@ -283,7 +283,7 @@
     function bigMap(on) {
       big = on;
       $('#rt').classList.toggle('big', on);
-      setTimeout(() => { map.invalidateSize(); if (d.loc) map.panTo([d.loc.lat, d.loc.lng]); }, 60);
+      setTimeout(() => { map.invalidateSize(); if (d.loc) map.panTo([d.loc.lat, d.loc.lng], { animate: false }); }, 60);
       renderLoc();
     }
     function place(p, byHand) {
@@ -321,7 +321,7 @@
     map.on('click', (e) => place(e.latlng, true));
     d.onLoc = () => {
       if (!$('#ll')) return;
-      if (d.loc) { place(d.loc, d.locState === 'manual'); map.setView([d.loc.lat, d.loc.lng], 17); }
+      if (d.loc) { place(d.loc, d.locState === 'manual'); map.setView([d.loc.lat, d.loc.lng], 17, { animate: false }); }
       else renderLoc();
     };
     if (d.locState === 'pending') renderLoc(); else d.onLoc();

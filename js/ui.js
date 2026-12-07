@@ -128,7 +128,9 @@
 
   function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
   function cleanup() {
-    maps.splice(0).forEach((m) => { try { m.remove(); } catch (e) { } });
+    // A zoom animation still running when the map is removed would fire on a dead map (Leaflet binds its
+    // transition-end timer early, but skips it when _animatingZoom is false), so stop it first.
+    maps.splice(0).forEach((m) => { try { m.stop(); m._animatingZoom = false; m.remove(); } catch (e) { } });
     timers.splice(0).forEach(clearTimeout);
     closeSheet();
   }
