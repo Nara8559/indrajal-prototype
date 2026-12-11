@@ -95,11 +95,19 @@
     });
   })();
 
+  // Reports an admin has hidden from the public map (kept, never deleted), so the admin screens have examples.
+  // hidden.days = how many days ago it was hidden
+  IJ.SEED.push(
+    { id: 'h1', road: 'r271', lat: 11.55470, lng: 104.88560, sev: 3, count: 1, status: 'new', days: 2, photo: P('b'), hidden: { reason: 'dup', days: 1 } },
+    { id: 'h2', road: 'rmonivong', lat: 11.56020, lng: 104.91990, sev: 2, count: 2, status: 'new', days: 3, photo: P('a'), hidden: { reason: 'privacy', days: 2 } }
+  );
+
   // Sample entries in "My reports" so all three statuses and before/after can be shown on any device.
   IJ.SEED_MINE = [
     { id: 'm1', cluster: 's20', sev: 2, days: 18, sample: true },
     { id: 'm2', cluster: 's14', sev: 3, days: 4, sample: true },
-    { id: 'm3', cluster: 's8', sev: 2, days: 1, sample: true }
+    { id: 'm3', cluster: 's8', sev: 2, days: 1, sample: true },
+    { id: 'm4', cluster: 'h2', sev: 2, days: 3, sample: true } // hidden by an admin: shows the reporter still sees it, with the reason
   ];
 
   IJ.SAMPLE_PHOTOS = [P('a'), P('b'), P('c')];

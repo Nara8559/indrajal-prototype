@@ -17,12 +17,14 @@
     location.replace('#/op/login');
     return true;
   }
+  const isAdmin = () => S.opRole() === 'admin';
   function top() {
+    const role = S.opRole();
     return `<header class="op-top"><div class="op-top-in">
       <a class="brand" href="#/op"><img src="assets/icon.svg" alt=""><span><b>${T.brand}</b><small>${esc(T.opLoginTitle)}</small></span></a>
       <nav class="op-nav"><a href="#/op" class="on">${esc(T.opNavDash)}</a></nav>
       <span class="op-sp"></span>
-      <div class="op-user"><span class="av">ម</span><span>${esc(T.opUserName)}</span></div>
+      <div class="op-user"><span class="av av-${role}">${esc(T.roleAvatar[role])}</span><span>${esc(role === 'admin' ? T.opAdminName : T.opUserName)}<small class="op-role">${esc(T.roles[role][0])}</small></span></div>
       <button class="icon-btn" id="opOut" type="button" aria-label="${esc(T.opLogout)}" title="${esc(T.opLogout)}">${icon('logout')}</button>
     </div></header>`;
   }
@@ -44,6 +46,9 @@
         <a class="brand" href="#/"><img src="assets/icon.svg" alt=""><span><b>${T.brand}</b><small>${esc(T.motto)}</small></span></a>
         <div><h1>${esc(T.opLoginTitle)}</h1><p class="lead">${esc(T.opLoginLead)}</p></div>
         <form id="f" style="display:grid;gap:14px">
+          <fieldset class="role-pick"><legend>${esc(T.roleLabel)}</legend>
+            ${['official', 'admin'].map((r, i) => `<label class="role-opt"><input type="radio" name="role" value="${r}"${i === 0 ? ' checked' : ''}><span class="av av-${r}">${esc(T.roleAvatar[r])}</span><span><b>${esc(T.roles[r][0])}</b><small>${esc(T.roles[r][1])}</small></span></label>`).join('')}
+          </fieldset>
           <div class="field"><label for="uid">${esc(T.opUserLabel)}</label><input class="text-field" id="uid" value="${kh('02715')}" autocomplete="username"></div>
           <div class="field"><label for="pw">${esc(T.opPassLabel)}</label><input class="text-field" id="pw" type="password" value="demo1234" autocomplete="current-password"></div>
           <button class="btn btn-dark btn-lg btn-block" type="submit">${esc(T.opLoginBtn)}</button>
@@ -56,14 +61,76 @@
         <h2>${esc(T.opArtTitle)}</h2><p>${esc(T.opArtText)}</p>
         <div class="art-rank">${top3.map((s, i) => `<div><i>${kh(i + 1)}</i><span>${esc(roadName(s.road))}</span><b>${kh(s.score)}</b></div>`).join('')}</div>
       </aside></div>`);
-    $('#f').addEventListener('submit', (e) => { e.preventDefault(); S.opLogin(); location.hash = '#/op'; });
+    const uid = $('#uid');
+    $$('input[name="role"]').forEach((r) => r.addEventListener('change', () => { uid.value = r.value === 'admin' ? kh('00001') : kh('02715'); }));
+    $('#f').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const picked = $('input[name="role"]:checked');
+      S.opLogin(picked ? picked.value : 'official');
+      location.hash = '#/op';
+    });
   };
 
   /* ---------------- Helpers ---------------- */
   function formulaSheet() {
     U.sheet(`<h2>${esc(T.formulaTitle)}</h2><div class="formula-box">${esc(T.formula)}</div>
-      <p>${esc(T.formulaSev)}</p><p>${esc(T.formulaRoad)}</p><p class="field-hint">${esc(T.formulaNote)}</p>
+      <p>${esc(T.formulaSev)}</p><p>${esc(T.formulaRoad)}</p>
+      <p class="formula-ex">${esc(T.formulaExample)}</p>
+      <p class="field-hint">${esc(T.formulaNote)}</p>
+      <p class="note blue">${icon('info')}<span>${esc(T.formulaNext)}</span></p>
       <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.formulaTitle });
+  }
+  /* Who can do what: citizen / official / admin */
+  function permSheet() {
+    const cell = (ok) => `<td class="${ok ? 'yes' : 'no'}">${ok ? icon('check') : icon('close')}<span class="sr">${esc(ok ? T.permCan : T.permCannot)}</span></td>`;
+    U.sheet(`<h2>${esc(T.permTitle)}</h2>
+      <div class="perm-wrap"><table class="perm">
+        <thead><tr><th></th>${['citizen', 'official', 'admin'].map((r) => `<th scope="col">${esc(T.roles[r][0])}</th>`).join('')}</tr></thead>
+        <tbody>${T.permRows.map(([a, c, o, ad]) => `<tr><th scope="row">${esc(a)}</th>${cell(c)}${cell(o)}${cell(ad)}</tr>`).join('')}</tbody>
+      </table></div>
+      <p class="note">${icon('shield')}<span>${esc(T.permNote)}</span></p>
+      <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.permTitle });
+  }
+  /* Admin: hide a report with a reason (kept, not deleted) */
+  function hideSheet(cid, after) {
+    let reason = null;
+    const sh = U.sheet(`<h2>${esc(T.hideTitle)}</h2><p class="field-hint">${esc(T.hideLead)}</p>
+      <div class="reason-list" role="radiogroup" aria-label="${esc(T.hideTitle)}">
+        ${Object.keys(T.hideReasons).map((k) => `<label class="reason"><input type="radio" name="why" value="${k}"><span>${esc(T.hideReasons[k])}</span></label>`).join('')}
+      </div>
+      <button type="button" class="btn btn-danger btn-lg" id="hideGo">${esc(T.hideConfirm)}</button>
+      <button type="button" class="btn-link" data-close style="justify-self:center;color:var(--muted)">${esc(T.cancel)}</button>`, { label: T.hideTitle });
+    $$('input[name="why"]', sh.el).forEach((r) => r.addEventListener('change', () => { reason = r.value; }));
+    $('#hideGo', sh.el).addEventListener('click', () => {
+      if (!reason) { U.toast(T.hideNeedReason); return; }
+      S.hide(cid, reason);
+      U.closeSheet();
+      U.toast(T.hiddenToast);
+      after();
+    });
+  }
+  const roleName = (r) => (T.roles[r] || T.roles.official)[0];
+  function logCard() {
+    const items = S.log().slice(0, 12);
+    return `<div class="card"><div class="card-h"><div><h2>${esc(T.logTitle)}</h2><p>${esc(T.logSub)}</p></div></div>
+      ${items.length ? `<ol class="log-list">${items.map((e) => `<li><span class="av av-${esc(e.role)}">${esc(T.roleAvatar[e.role] || '')}</span>
+        <span><b>${esc(roleName(e.role))}</b> ${esc(T.logAct[e.act] || e.act)}${e.reason && T.hideReasons[e.reason] ? ` · ${esc(T.hideReasons[e.reason])}` : ''}
+        <small>${esc(roadName(S.road(e.road)))} · ${esc(U.fmtDate(e.at))} ${esc(U.fmtTime(e.at))}</small></span></li>`).join('')}</ol>`
+        : `<p class="field-hint" style="padding:0 16px 16px">${esc(T.logEmpty)}</p>`}</div>`;
+  }
+  function hiddenCard() {
+    const items = S.hiddenClusters().sort((a, b) => b.hidden.at - a.hidden.at);
+    return `<div class="card"><div class="card-h"><div><h2>${esc(T.hiddenTitle)}</h2><p>${esc(T.hiddenSub)}</p></div></div>
+      ${items.length ? `<ul class="ph-list">${items.map(hiddenItem).join('')}</ul>`
+        : `<p class="field-hint" style="padding:0 16px 16px">${esc(T.hiddenEmpty)}</p>`}</div>`;
+  }
+  function hiddenItem(c) {
+    const photo = S.photoOf(c);
+    return `<li class="ph-item is-hidden"><div class="ph-item-top"><img src="${esc(photo)}" alt="" loading="lazy" data-zoom="${esc(photo)}">
+      <div><div class="chips">${U.sevChip(c.sev)}${U.chip('chip-hidden', T.hiddenChip)}</div>
+        <b>${esc(roadName(S.road(c.road)))}</b>
+        <small>${esc(T.hiddenReasonOn(T.hideReasons[c.hidden.reason] || c.hidden.reason, U.fmtDate(c.hidden.at)))}</small></div></div>
+      <div class="ph-actions"><button type="button" class="btn btn-outline btn-sm" data-act="unhide" data-id="${esc(c.id)}">${icon('eye')}${esc(T.unhide)}</button></div></li>`;
   }
   function exportCsv() {
     const rows = [T.csvHead];
@@ -123,17 +190,17 @@
     mount(`<div class="op">${top()}
       <main class="op-main">
         <div class="op-head"><div><h1>${esc(T.opDashTitle)}</h1><p>${esc(T.opDashSub(U.fmtDate(Date.now()) + ' ' + U.fmtTime(Date.now())))}</p></div>
-          <div class="op-actions"><button class="btn btn-outline btn-sm" id="fx" type="button">${icon('info')}${esc(T.formulaBtn)}</button><button class="btn btn-dark btn-sm" id="csv" type="button">${icon('download')}${esc(T.opExport)}</button></div></div>
+          <div class="op-actions"><button class="btn btn-outline btn-sm" id="perm" type="button">${icon('shield')}${esc(T.permBtn)}</button><button class="btn btn-outline btn-sm" id="fx" type="button">${icon('info')}${esc(T.formulaBtn)}</button><button class="btn btn-dark btn-sm" id="csv" type="button">${icon('download')}${esc(T.opExport)}</button></div></div>
         <section class="kpis">
           ${kpi('var(--ink)', T.kpiTotal, reports, T.kpiTotalSub(kh(all.length)))}
-          ${kpi('var(--new)', T.kpiNew, n.new, T.kpiUnit)}
+          ${kpi('var(--brand)', T.kpiNew, n.new, T.kpiUnit)}
           ${kpi('var(--seen)', T.kpiSeen, n.seen, T.kpiUnit)}
           ${kpi('var(--fixed)', T.kpiFixed, n.fixed, T.kpiUnit)}
           ${kpi('var(--s3)', T.kpiDanger, danger, T.kpiUnit)}
         </section>
         <section class="op-grid">
           <div class="card">
-            <div class="card-h"><div><h2>${esc(T.rankTitle)}</h2><p>${esc(T.rankSub)}</p></div></div>
+            <div class="card-h"><div><h2>${esc(T.rankTitle)}</h2><p>${esc(T.rankSub)} · <button type="button" class="btn-link btn-inline" id="fx2">${esc(T.formulaLink)}</button></p></div></div>
             <div class="filters" role="group">${filt('all', T.filterAll)}${filt('new', T.opStatus.new)}${filt('seen', T.opStatus.seen)}${filt('fixed', T.opStatus.fixed)}</div>
             ${rows.length ? `<ol class="road-list">${rows.map(rowHtml).join('')}</ol>` : `<p class="field-hint" style="padding:16px">${esc(T.emptyFilter)}</p>`}
           </div>
@@ -144,12 +211,17 @@
             <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
           </div>
         </section>
+        ${isAdmin() ? `<section class="op-grid op-grid--even">${hiddenCard()}${logCard()}</section>` : ''}
         <p class="op-note">${icon('info')}<span>${esc(T.opNote)}</span></p>
         <p class="copy">${esc(T.copyright)}</p>
       </main></div>`);
     bindTop();
     $('#fx').addEventListener('click', formulaSheet);
+    $('#fx2').addEventListener('click', formulaSheet);
+    $('#perm').addEventListener('click', permSheet);
     $('#csv').addEventListener('click', exportCsv);
+    $$('[data-zoom]').forEach((im) => im.addEventListener('click', () => photoSheet(im.dataset.zoom)));
+    $$('[data-act="unhide"]').forEach((b) => b.addEventListener('click', () => { S.unhide(b.dataset.id); U.toast(T.unhidden); rerender(O.dash); }));
     $$('[data-f]').forEach((b) => b.addEventListener('click', () => { O.state.filter = b.dataset.f; rerender(O.dash); }));
 
     const map = U.makeMap($('#omap'), { zoom: 13, zoomControl: true });
@@ -179,6 +251,8 @@
     const r = st.road;
     const order = { new: 0, seen: 1, fixed: 2 };
     const list = st.clusters.slice().sort((a, b) => order[a.status] - order[b.status] || (b.count * b.sev) - (a.count * a.sev));
+    const admin = isAdmin();
+    const hid = admin ? S.hiddenClusters().filter((c) => c.road === r.id) : [];
     const reporters = st.clusters.reduce((t, c) => t + c.count, 0);
     const oldest = st.oldest ? U.daysSince(st.oldest) : 0;
     const stat = (k, label, val) => `<div class="kpi" style="--k:${k}"><span>${esc(label)}</span><b>${val}</b></div>`;
@@ -187,9 +261,15 @@
       const photo = S.photoOf(c);
       const days = U.daysSince(c.createdAt);
       let actions = '';
-      if (c.status === 'new') actions = `<button type="button" class="btn btn-blue btn-sm" data-act="seen" data-id="${esc(c.id)}">${icon('eye')}${esc(T.markSeen)}</button>`;
-      if (c.status === 'seen') actions = `<button type="button" class="btn btn-green btn-sm" data-act="fix" data-id="${esc(c.id)}">${icon('check')}${esc(T.markFixed)}</button>`;
-      if (c.status === 'fixed') actions = `<span class="field-hint">${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span><button type="button" class="btn-link" data-act="reopen" data-id="${esc(c.id)}">${esc(T.reopen)}</button>`;
+      if (admin) {
+        // Admins never change repair status; they can only hide a false or privacy-breaking report (with a reason)
+        actions = (c.status === 'fixed' ? `<span class="field-hint">${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span>` : '')
+          + `<button type="button" class="btn btn-outline btn-sm" data-act="hide" data-id="${esc(c.id)}">${icon('close')}${esc(T.hideBtn)}</button>`;
+      } else {
+        if (c.status === 'new') actions = `<button type="button" class="btn btn-blue btn-sm" data-act="seen" data-id="${esc(c.id)}">${icon('eye')}${esc(T.markSeen)}</button>`;
+        if (c.status === 'seen') actions = `<button type="button" class="btn btn-green btn-sm" data-act="fix" data-id="${esc(c.id)}">${icon('check')}${esc(T.markFixed)}</button>`;
+        if (c.status === 'fixed') actions = `<span class="field-hint">${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span><button type="button" class="btn-link" data-act="reopen" data-id="${esc(c.id)}">${esc(T.reopen)}</button>`;
+      }
       const media = c.status === 'fixed' && c.after
         ? `<div class="ba"><figure><img src="${esc(photo)}" alt="" loading="lazy"><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt="" loading="lazy"><figcaption>${esc(T.after)}</figcaption></figure></div>`
         : '';
@@ -207,7 +287,7 @@
         <div class="road-head"><div><h1>${esc(roadName(r))}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(kh(r.type)))}</span>${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
           <div class="score-pill"><span>${esc(T.scoreLabel)}</span><b>${kh(st.score)}</b></div></div>
         <section class="road-stats">
-          ${stat('var(--new)', T.opStatus.new, kh(st.n.new))}
+          ${stat('var(--brand)', T.opStatus.new, kh(st.n.new))}
           ${stat('var(--seen)', T.opStatus.seen, kh(st.n.seen))}
           ${stat('var(--fixed)', T.opStatus.fixed, kh(st.n.fixed))}
           ${stat('var(--ink)', T.statReporters, kh(reporters))}
@@ -215,8 +295,8 @@
         </section>
         <section class="op-grid">
           <div class="card">
-            <div class="card-h"><h2>${esc(T.roadPotholes)}</h2>${st.n.new ? `<button type="button" class="btn btn-outline btn-sm" id="allSeen">${icon('eye')}${esc(T.markAllSeen)}</button>` : ''}</div>
-            <ul class="ph-list">${list.map(item).join('')}</ul>
+            <div class="card-h"><h2>${esc(T.roadPotholes)}</h2>${st.n.new && !admin ? `<button type="button" class="btn btn-outline btn-sm" id="allSeen">${icon('eye')}${esc(T.markAllSeen)}</button>` : ''}</div>
+            <ul class="ph-list">${list.map(item).join('')}${hid.map(hiddenItem).join('')}</ul>
           </div>
           <div class="card mapcard">
             <div class="card-h"><h2>${esc(T.mapTitle)}</h2></div>
@@ -246,6 +326,8 @@
       if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'fix') fixSheet(cid, id);
+      if (b.dataset.act === 'hide' && admin) hideSheet(cid, () => rerender(() => O.road(id)));
+      if (b.dataset.act === 'unhide' && admin) { S.unhide(cid); U.toast(T.unhidden); rerender(() => O.road(id)); }
     }));
     const all = $('#allSeen');
     if (all) all.addEventListener('click', () => { list.filter((c) => c.status === 'new').forEach((c) => S.setStatus(c.id, 'seen')); U.toast(T.updated); rerender(() => O.road(id)); });

@@ -353,6 +353,11 @@ body.m-op { background: var(--bg); }
 .op-sp { flex: 1; }
 .op-user { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .op-user .av { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: var(--ink); display: grid; place-items: center; font-weight: 700; }
+.op-user > span:last-child { display: grid; line-height: 1.35; }
+.op-role { font-size: 12px; color: #AEB6BE; }
+.av { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: var(--brand); color: var(--ink); }
+.av-admin, .op-user .av-admin { background: #8E7CC3; color: #fff; }
+.av-official { background: var(--brand); color: var(--ink); }
 .op-top .icon-btn { color: #fff; }
 .op-top .icon-btn:hover { background: rgba(255, 255, 255, .1); }
 .op-main { width: 100%; max-width: 1440px; margin: 0 auto; padding: 22px max(18px, env(safe-area-inset-right, 0px)) calc(32px + var(--safe-b)) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 18px; align-content: start; }
@@ -361,11 +366,11 @@ body.m-op { background: var(--bg); }
 .op-head p { color: var(--muted); font-size: 14px; }
 .op-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 2px; position: relative; overflow: hidden; }
-.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k, var(--ink)); }
-.kpi span { font-size: 13.5px; color: var(--muted); font-weight: 500; }
-.kpi b { font-size: 30px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.kpi small { font-size: 13px; color: var(--muted); }
+/* Boxes: the status colour as a soft background (colour at 25% = 75% transparent), bold text for visibility */
+.kpi { background: var(--surface); background: color-mix(in srgb, var(--k, var(--ink)) 25%, #fff); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 2px; }
+.kpi span { font-size: 14px; color: var(--ink); font-weight: 700; }
+.kpi b { font-size: 30px; line-height: 1.3; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi small { font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .op-grid { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--sh-1); min-width: 0; }
 .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; flex-wrap: wrap; }
@@ -428,6 +433,42 @@ body.m-op { background: var(--bg); }
 .fix-preview img { width: 100%; height: 100%; object-fit: cover; }
 .fix-preview .i { width: 40px; height: 40px; }
 .formula-box { background: var(--line-2); border-radius: 12px; padding: 12px 14px; font-weight: 600; line-height: 1.8; }
+.formula-ex { background: var(--brand-soft); border-radius: 12px; padding: 10px 14px; font-weight: 600; color: #5E4A00; }
+.btn-inline { min-height: 0; padding: 0; font-size: inherit; }
+.op-grid--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+/* Three roles: who can do what */
+.perm-wrap { overflow-x: auto; }
+.perm { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+.perm th, .perm td { padding: 8px 6px; border-bottom: 1px solid var(--line-2); }
+.perm thead th { font-size: 13px; color: var(--ink-2); text-align: center; vertical-align: bottom; }
+.perm tbody th { text-align: left; font-weight: 500; }
+.perm td { text-align: center; width: 4.6rem; }
+.perm td .i { width: 22px; height: 22px; }
+.perm td.yes { color: var(--fixed); background: var(--fixed-soft); }
+.perm td.no { color: #B5BDC4; }
+
+/* Sign-in: pick a role */
+.role-pick { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.role-pick legend { font-weight: 600; font-size: 15px; margin-bottom: 6px; padding: 0; }
+.role-opt { display: flex; gap: 12px; align-items: center; border: 2px solid #CDD3D9; border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+.role-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.role-opt span:last-child { display: grid; line-height: 1.5; }
+.role-opt small { color: var(--muted); font-size: 13px; }
+.role-opt:has(input:checked) { border-color: var(--ink); background: #F6F7F8; box-shadow: 0 0 0 3px var(--brand-soft); }
+.role-opt:has(input:focus-visible) { outline: 3px solid var(--seen); outline-offset: 2px; }
+
+/* Admin: hide with a reason, hidden list, activity log */
+.reason-list { display: grid; gap: 8px; }
+.reason { display: flex; gap: 10px; align-items: center; border: 2px solid #CDD3D9; border-radius: 12px; padding: 10px 12px; cursor: pointer; min-height: 48px; }
+.reason input { width: 20px; height: 20px; accent-color: var(--danger); flex: none; }
+.reason:has(input:checked) { border-color: var(--danger); background: #FFF6F5; }
+.chip-hidden { background: #ECE8F6; color: #4E3D8F; }
+.ph-item.is-hidden { background: #FAF9FD; border-style: dashed; }
+.ph-item.is-hidden img { filter: grayscale(.7); opacity: .8; }
+.log-list { list-style: none; margin: 0; padding: 0 16px 14px; display: grid; gap: 4px; max-height: 420px; overflow: auto; }
+.log-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; line-height: 1.6; }
+.log-list small { display: block; color: var(--muted); font-size: 12.5px; }
 
 /* Operator login */
 .op-auth { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -450,11 +491,12 @@ body.m-op { background: var(--bg); }
 
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .road-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 960px) {
-  .op-grid { grid-template-columns: minmax(0, 1fr); }
+  .op-grid, .op-grid--even { grid-template-columns: minmax(0, 1fr); }
   .road-list { max-height: none; min-height: 0; }
   .mapcard .map-wrap { height: 340px; min-height: 0; }
   .op-grid .mapcard { order: -1; }
-  .op-user span { display: none; }
+  .op-user span, .op-user > span:last-child { display: none; }
+  .op-user .av { display: grid; }
   .op-auth { grid-template-columns: minmax(0, 1fr); }
   .op-auth-art { display: none; }
 }

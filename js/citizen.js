@@ -389,6 +389,12 @@
     if (!c) return '';
     const r = S.road(c.road);
     const photo = sub.photo || S.photoOf(c);
+    if (c.hidden) {
+      // Hidden by an admin: the reporter still sees the report and why it is not on the public map
+      return `<article class="rep-card"><div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-hidden', T.statusHidden)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>
+        <p class="note">${icon('info')}<span>${esc(T.hiddenWhy(T.hideReasons[c.hidden.reason] || c.hidden.reason))}</span></p>
+        <div class="rep-foot"><span></span><button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button></div></article>`;
+    }
     const media = c.status === 'fixed' && c.after
       ? `<div class="ba"><figure><img src="${esc(photo)}" alt=""><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt=""><figcaption>${esc(T.after)}</figcaption></figure></div>
          <div><b style="font-size:17px">${esc(r.name || T.locOtherRoad)}</b><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-fixed', T.status.fixed)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div>`

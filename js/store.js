@@ -5,8 +5,9 @@
 (function () {
   const IJ = window.IJ;
   const V = 'ij1.';
-  const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo' };
-  const SEED_V = 3; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo', log: V + 'log' };
+  const SEED_V = 4; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const LOG_MAX = 200;
   const mem = {};   // holds values whose write to localStorage failed (blocked or full); always newer than storage
   const DAY = 86400000;
 
@@ -63,21 +64,32 @@
       createdAt: now - s.days * DAY - 3600000 * 3,
       seenAt: s.seenDays != null ? now - s.seenDays * DAY : null,
       fixedAt: s.fixedDays != null ? now - s.fixedDays * DAY : null,
-      photo: s.photo, after: s.after || null, sample: true
+      photo: s.photo, after: s.after || null, sample: true,
+      hidden: s.hidden ? { reason: s.hidden.reason, at: now - s.hidden.days * DAY - 3600000 * 5, by: 'admin' } : null
     }));
     const subs = IJ.SEED_MINE.map((m) => ({ id: m.id, cluster: m.cluster, sev: m.sev, at: now - m.days * DAY - 3600000 * 3, photo: null, sample: true }));
+    // Example activity log, built from the sample dates so it matches the dashboard
+    const log = [];
+    clusters.forEach((c) => {
+      if (c.seenAt) log.push({ at: c.seenAt, role: 'official', act: 'seen', cluster: c.id, road: c.road });
+      if (c.fixedAt) log.push({ at: c.fixedAt, role: 'official', act: 'fixed', cluster: c.id, road: c.road });
+      if (c.hidden) log.push({ at: c.hidden.at, role: 'admin', act: 'hide', cluster: c.id, road: c.road, reason: c.hidden.reason });
+    });
+    log.sort((a, b) => b.at - a.at);
     write(K.clusters, clusters);
     write(K.subs, subs);
+    write(K.log, log.slice(0, LOG_MAX));
     write(K.seeded, SEED_V);
   }
-  /* First visit: seed. Older example data: replace it, but keep the reports people made on this device. */
+  /* First visit: seed. Older example data: replace it. Reports that made their own pothole on this device are kept;
+     reports that added +1 to an example pothole are reset together with the example data. */
   function ensureSeed() {
     const v = read(K.seeded, 0);
     if (v === SEED_V) return;
-    const keepC = v ? clusters().filter((c) => !c.sample) : [];
+    const keepC = v ? allClusters().filter((c) => !c.sample) : [];
     const keepS = v ? subs().filter((s) => !s.sample && keepC.some((c) => c.id === s.cluster)) : [];
     seed();
-    if (keepC.length) saveClusters(clusters().concat(keepC));
+    if (keepC.length) saveClusters(allClusters().concat(keepC));
     if (keepS.length) saveSubs(keepS.concat(subs()));
   }
   function resetAll() {
@@ -88,12 +100,16 @@
   function isDemo() { return !!read(K.demo, 0); }
   function setDemo(on) { if (on) write(K.demo, 1); else remove(K.demo); }
 
-  /* ---------- clusters & subs ---------- */
-  const clusters = () => read(K.clusters, []);
+  /* ---------- clusters & subs ----------
+     allClusters = everything kept on the device, including reports an admin has hidden.
+     clusters    = what the public map, the ranking and the citizen app may show (not hidden). */
+  const allClusters = () => read(K.clusters, []);
+  const clusters = () => allClusters().filter((c) => !c.hidden);
+  const hiddenClusters = () => allClusters().filter((c) => c.hidden);
   const saveClusters = (c) => write(K.clusters, c);
   const subs = () => read(K.subs, []);
   const saveSubs = (s) => write(K.subs, s);
-  const cluster = (id) => clusters().find((c) => c.id === id) || null;
+  const cluster = (id) => allClusters().find((c) => c.id === id) || null;
   function photoOf(c) {
     if (!c) return IJ.SAMPLE_PHOTOS[0];
     if (c.photo) return c.photo;
@@ -112,11 +128,11 @@
 
   /* Add a citizen report. Merges into an open pothole within MERGE_M metres. */
   function addReport({ lat, lng, sev, photo }) {
-    const all = clusters();
+    const all = allClusters();
     const p = { lat, lng };
     let near = null, nd = Infinity;
     all.forEach((c) => {
-      if (c.status === 'fixed') return;
+      if (c.status === 'fixed' || c.hidden) return;
       const d = dist(p, c);
       if (d < nd) { nd = d; near = c; }
     });
@@ -153,7 +169,7 @@
     if (i < 0) return null;
     const [sub] = list.splice(i, 1);
     saveSubs(list);
-    const all = clusters();
+    const all = allClusters();
     const ci = all.findIndex((c) => c.id === sub.cluster);
     let removedCluster = null, prev = null;
     if (ci >= 0) {
@@ -178,7 +194,7 @@
     }
     return function undo() {
       const l = subs(); l.splice(Math.min(i, l.length), 0, sub); saveSubs(l);
-      const a = clusters();
+      const a = allClusters();
       if (removedCluster) a.push(removedCluster);
       else {
         const c = a.find((x) => x.id === sub.cluster);
@@ -188,8 +204,17 @@
     };
   }
 
+  /* ---------- activity log: every operator action is recorded with role and time ---------- */
+  const log = () => read(K.log, []);
+  function addLog(entry) {
+    const l = log();
+    l.unshift(Object.assign({ at: Date.now(), role: opRole() }, entry));
+    write(K.log, l.slice(0, LOG_MAX));
+  }
+
+  /* Only officials change repair status (the operator screen enforces this) */
   function setStatus(id, status, after) {
-    const all = clusters();
+    const all = allClusters();
     const c = all.find((x) => x.id === id);
     if (!c) return false;
     const now = Date.now();
@@ -197,10 +222,33 @@
     if (status === 'new') { c.seenAt = null; c.fixedAt = null; c.after = null; }
     if (status === 'seen') { c.seenAt = c.seenAt || now; c.fixedAt = null; }
     if (status === 'fixed') { c.seenAt = c.seenAt || now; c.fixedAt = now; if (after) c.after = after; }
-    return saveClusters(all);
+    const ok = saveClusters(all);
+    addLog({ act: status, cluster: c.id, road: c.road });
+    return ok;
   }
 
-  /* Road ranking: score = sum(count x severity) x road weight, open potholes only */
+  /* Only admins hide reports. Hidden reports are kept (never deleted) and can be shown again. */
+  function hide(id, reason) {
+    const all = allClusters();
+    const c = all.find((x) => x.id === id);
+    if (!c || c.hidden) return false;
+    c.hidden = { reason, at: Date.now(), by: opRole() };
+    const ok = saveClusters(all);
+    addLog({ act: 'hide', cluster: c.id, road: c.road, reason });
+    return ok;
+  }
+  function unhide(id) {
+    const all = allClusters();
+    const c = all.find((x) => x.id === id);
+    if (!c || !c.hidden) return false;
+    const reason = c.hidden.reason;
+    c.hidden = null;
+    const ok = saveClusters(all);
+    addLog({ act: 'unhide', cluster: c.id, road: c.road, reason });
+    return ok;
+  }
+
+  /* Road ranking: score = sum(count x severity) x road weight, open potholes only (hidden reports are not counted) */
   function roadStats() {
     const all = clusters();
     const map = {};
@@ -252,15 +300,17 @@
     return 'ok';
   }
 
-  /* ---------- operator session ---------- */
+  /* ---------- operator session (role: 'official' or 'admin') ---------- */
+  const OP_ROLES = ['official', 'admin'];
   const opLoggedIn = () => !!read(K.op, null);
-  const opLogin = () => write(K.op, { at: Date.now() });
+  const opLogin = (role) => write(K.op, { at: Date.now(), role: OP_ROLES.includes(role) ? role : 'official' });
   const opLogout = () => remove(K.op);
+  function opRole() { const o = read(K.op, null); return o && OP_ROLES.includes(o.role) ? o.role : 'official'; }
 
   IJ.store = {
     K, ensureSeed, resetAll, isDemo, setDemo,
-    clusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, setStatus, roadStats, road, roadAt, dist,
+    clusters, allClusters, hiddenClusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, setStatus, hide, unhide, log, roadStats, road, roadAt, dist,
     session, setPhone, verify, consent, logout, withdraw, citizenState,
-    opLoggedIn, opLogin, opLogout
+    opLoggedIn, opLogin, opLogout, opRole
   };
 })();
