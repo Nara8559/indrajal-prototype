@@ -13,12 +13,15 @@ A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh report pot
 **User side (phone)** `#/c`
 - Sign in with a phone number and a 6-digit code (demo: any code works)
 - Consent screen: the user must tick the box before any data is collected
-- Map of Phnom Penh with potholes (colour = severity, number = how many people reported it)
-- Report in 3 choices: take a photo → check the location → tap how bad it is
+- Map of Phnom Penh with potholes (colour = size, number = how many people reported it)
+- Report: take a photo **or choose one from the phone** → check the location → pick the size (smaller or bigger than a motorbike tyre) → optional comment → send
+- Photo chosen from the phone (panel flow, 11 Dec 2026): if the photo has GPS, the app asks "use this location?"; if not, it asks "use current location" or "pin on the map" (pin = 20 m circle). The app always asks; it never uses the photo's location silently. Presenter mode has two sample photos, one with GPS and one without
+- Comments are seen by officials only, not on the public map
 - Reports within 20 m of an open pothole are merged (+1) instead of duplicated
 - "Sent" screen with the report count and a Telegram share button
-- My reports: Sent → Authorities have seen it → Fixed, with before/after photos
-- Account: log out, or withdraw consent and delete my data
+- My reports: Sent → Authorities have seen it → Fixed → Verified by you (optional), with before/after photos
+- Delete rule: a citizen can delete a report only while it is "Sent". Once an official has seen it, it stays (if an official reopens it, it can be deleted again)
+- Account: log out, or withdraw consent: the phone number and not-yet-seen reports are deleted; reports officials already saw are kept without the phone number
 
 **Operator side (laptop or phone)** `#/op`: two roles, chosen at sign-in
 - Sign in as **Official** (មន្ត្រីអាជ្ញាធរ) or **Admin** (អ្នកគ្រប់គ្រងប្រព័ន្ធ). Demo: pick a role and press the button
@@ -30,7 +33,10 @@ A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh report pot
 
 So there are three roles in total: citizen (end user), official, and admin.
 
-Score = sum(reporters × severity weight) × road weight. Severity: small 1, medium 2, dangerous 3. Road: small street 1, secondary 2, boulevard 3. Fixed potholes are not counted.
+Ranking score (panel proposal, 11 Dec 2026): **RR = (w1·R + w2·S + w3·C + w4·P) × 100**, open potholes only. Each factor is on a fixed 0–1 scale, so a score can be checked by hand:
+- R = reporters ÷ 50 (max 1) · S = share of potholes bigger than a tyre · C = road type ÷ 3 (boulevard 1) · P = khan population ÷ 300,000
+- Khan population: MEF Open Data Portal, "Population by Commune in 2019" (all 14 khan totals equal the sum of their sangkats). Khan of a pothole: the OpenStreetMap khan outline that contains it (© OpenStreetMap contributors, simplified to about 20 m), in `js/khans.js`. (MEF's own district-boundary page did not load on 12 Dec 2026.)
+- Weights are a proposal (0.4 / 0.3 / 0.2 / 0.1) until the team decides. An admin can change them in the formula sheet (saved on that device and logged).
 
 ## Demo tips
 

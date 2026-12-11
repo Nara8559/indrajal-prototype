@@ -72,13 +72,43 @@
   };
 
   /* ---------------- Helpers ---------------- */
+  const n2 = (x) => kh((Math.round(x * 100) / 100).toFixed(2));
+  /* RR formula: fixed-scale factors, weights (a proposal; admin can edit on this device), and a worked example from the top road */
   function formulaSheet() {
-    U.sheet(`<h2>${esc(T.formulaTitle)}</h2><div class="formula-box">${esc(T.formula)}</div>
-      <p>${esc(T.formulaSev)}</p><p>${esc(T.formulaRoad)}</p>
-      <p class="formula-ex">${esc(T.formulaExample)}</p>
+    const w = S.weights();
+    const admin = isAdmin();
+    const top = S.roadStats().find((s) => s.open > 0);
+    const keys = ['R', 'S', 'C', 'P'];
+    const ex = top ? (() => {
+      const f = top.f;
+      const parts = keys.map((k) => `${kh(w[k])}×${n2(f[k])}`).join(' + ');
+      const khans = [...new Set(top.openList.map((c) => c.khan))].map((k) => (S.khan(k) || {}).name).filter(Boolean).join(', ');
+      return `<div class="formula-ex"><b>${esc(T.formulaExampleHead(roadName(top.road)))}</b>
+        <ul class="fx-list">
+          <li>R = ${kh(f.reporters)} ÷ ${kh(S.RR.repCap)} = ${n2(f.R)}</li>
+          <li>S = ${kh(f.big)} ÷ ${kh(top.open)} = ${n2(f.S)}</li>
+          <li>C = ${kh(top.road.type)} ÷ ៣ = ${n2(f.C)}</li>
+          <li>P = ${kh(Math.round(f.pop).toLocaleString('en-US'))} ÷ ៣០០,០០០ = ${n2(f.P)}${khans ? ` <small>(${esc(khans)})</small>` : ''}</li>
+        </ul>
+        <div>RR = (${parts}) × ១០០ = <b>${kh(top.score)}</b></div></div>`;
+    })() : '';
+    const sh = U.sheet(`<h2>${esc(T.formulaTitle)}</h2><div class="formula-box">${esc(T.formula)}</div>
+      <dl class="fx-def">${keys.map((k) => `<div><dt>${esc(T.factors[k][0])}</dt><dd>${esc(T.factors[k][1])}</dd></div>`).join('')}</dl>
+      <h3 class="fx-h">${esc(T.weightsTitle)}</h3>
+      <div class="w-grid">${keys.map((k, i) => `<label><span>w${'₁₂₃₄'[i]} · ${k}</span><input type="number" class="text-field" data-w="${k}" min="0" max="1" step="0.05" value="${w[k]}"${admin ? '' : ' disabled'}></label>`).join('')}</div>
+      <p class="field-hint" id="wsum">${esc(T.weightsSum(kh(keys.reduce((t, k) => t + w[k], 0).toFixed(2))))}</p>
+      ${admin ? `<div class="w-actions"><button type="button" class="btn btn-dark" id="wSave">${esc(T.weightsSave)}</button><button type="button" class="btn btn-outline" id="wReset">${esc(T.weightsReset)}</button></div><p class="field-hint">${esc(T.weightsAdmin)}</p>`
+        : `<p class="field-hint">${esc(T.weightsView)}</p>`}
+      ${ex}
       <p class="field-hint">${esc(T.formulaNote)}</p>
       <p class="note blue">${icon('info')}<span>${esc(T.formulaNext)}</span></p>
       <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.formulaTitle });
+    if (!admin) return;
+    const read = () => { const o = {}; $$('[data-w]', sh.el).forEach((i) => { o[i.dataset.w] = Math.max(0, Math.min(1, parseFloat(i.value) || 0)); }); return o; };
+    $$('[data-w]', sh.el).forEach((i) => i.addEventListener('input', () => { const o = read(); $('#wsum', sh.el).textContent = T.weightsSum(kh(keys.reduce((t, k) => t + o[k], 0).toFixed(2))); }));
+    const after = () => { U.toast(T.weightsSaved); const h = location.hash; rerender(() => (h.startsWith('#/op/road/') ? O.road(h.split('/').pop()) : O.dash())); };
+    $('#wSave', sh.el).addEventListener('click', () => { S.setWeights(read()); after(); });
+    $('#wReset', sh.el).addEventListener('click', () => { S.setWeights(null); after(); });
   }
   /* Who can do what: citizen / official / admin */
   function permSheet() {
@@ -115,7 +145,7 @@
     return `<div class="card"><div class="card-h"><div><h2>${esc(T.logTitle)}</h2><p>${esc(T.logSub)}</p></div></div>
       ${items.length ? `<ol class="log-list">${items.map((e) => `<li><span class="av av-${esc(e.role)}">${esc(T.roleAvatar[e.role] || '')}</span>
         <span><b>${esc(roleName(e.role))}</b> ${esc(T.logAct[e.act] || e.act)}${e.reason && T.hideReasons[e.reason] ? ` · ${esc(T.hideReasons[e.reason])}` : ''}
-        <small>${esc(roadName(S.road(e.road)))} · ${esc(U.fmtDate(e.at))} ${esc(U.fmtTime(e.at))}</small></span></li>`).join('')}</ol>`
+        <small>${e.road ? esc(roadName(S.road(e.road))) + ' · ' : ''}${esc(U.fmtDate(e.at))} ${esc(U.fmtTime(e.at))}</small></span></li>`).join('')}</ol>`
         : `<p class="field-hint" style="padding:0 16px 16px">${esc(T.logEmpty)}</p>`}</div>`;
   }
   function hiddenCard() {
@@ -137,7 +167,7 @@
     const d = (ts) => { if (!ts) return ''; const x = new Date(ts); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     S.clusters().forEach((c) => {
       const r = S.road(c.road);
-      rows.push([c.id, r.name || T.otherRoads, T.roadType[r.type || 1], c.lat.toFixed(5), c.lng.toFixed(5), T.sev[c.sev][0], c.count, T.opStatus[c.status], d(c.createdAt), d(c.fixedAt)]);
+      rows.push([c.id, r.name || T.otherRoads, T.roadType[r.type || 1], c.lat.toFixed(5), c.lng.toFixed(5), T.sev[c.sev][0], c.count, T.opStatus[c.status], d(c.createdAt), d(c.fixedAt), (S.khan(c.khan) || {}).name || '', c.verifiedN || 0]);
     });
     const csv = '﻿' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -164,7 +194,7 @@
     const stats = S.roadStats();
     const n = { new: 0, seen: 0, fixed: 0 };
     let reports = 0, danger = 0;
-    all.forEach((c) => { n[c.status] += 1; reports += c.count; if (c.status !== 'fixed' && c.sev === 3) danger += 1; });
+    all.forEach((c) => { n[c.status] += 1; reports += c.count; if (c.status !== 'fixed' && c.sev === 2) danger += 1; });
     const f = O.state.filter;
     let rows = stats.slice();
     if (f !== 'all') rows = rows.filter((s) => s.n[f] > 0);
@@ -174,12 +204,12 @@
     ['new', 'seen', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.n[k] > 0).length; });
 
     const rowHtml = (s, i) => {
-      const tot = s.sevMix[1] + s.sevMix[2] + s.sevMix[3] || 1;
+      const tot = s.sevMix[1] + s.sevMix[2] || 1;
       return `<li><a class="road-row" href="#/op/road/${esc(s.road.id)}">
         <span class="rank-no">${kh(i + 1)}</span>
         <span class="road-main"><b>${esc(roadName(s.road))}</b>
           <span class="road-meta">${esc(T.roadType[s.road.type])} · ${esc(T.potholesN(kh(s.open)))} · ${esc(T.reportsN(kh(s.reports)))}${s.n.fixed ? ' · ' + esc(T.fixedN(kh(s.n.fixed))) : ''}</span>
-          <span class="sevbar" aria-hidden="true"><i class="b3" style="width:${(s.sevMix[3] / tot) * 100}%"></i><i class="b2" style="width:${(s.sevMix[2] / tot) * 100}%"></i><i class="b1" style="width:${(s.sevMix[1] / tot) * 100}%"></i></span>
+          <span class="sevbar" aria-hidden="true"><i class="b2" style="width:${(s.sevMix[2] / tot) * 100}%"></i><i class="b1" style="width:${(s.sevMix[1] / tot) * 100}%"></i></span>
         </span>
         <span class="road-score"><b>${kh(s.score)}</b><span>${esc(T.scoreLabel)}</span></span>
       </a></li>`;
@@ -208,7 +238,7 @@
             <div class="card-h"><h2>${esc(T.mapTitle)}</h2>
               <div class="seg" role="group"><button type="button" data-m="heat" class="${O.state.mapMode === 'heat' ? 'on' : ''}">${esc(T.mapHeat)}</button><button type="button" data-m="points" class="${O.state.mapMode === 'points' ? 'on' : ''}">${esc(T.mapPoints)}</button></div></div>
             <div class="map-wrap"><div id="omap" class="map" role="application" aria-label="${esc(T.mapTitle)}"></div></div>
-            <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
+            <div class="map-legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
           </div>
         </section>
         ${isAdmin() ? `<section class="op-grid op-grid--even">${hiddenCard()}${logCard()}</section>` : ''}
@@ -251,6 +281,8 @@
     const r = st.road;
     const order = { new: 0, seen: 1, fixed: 2 };
     const list = st.clusters.slice().sort((a, b) => order[a.status] - order[b.status] || (b.count * b.sev) - (a.count * a.sev));
+    const w = S.weights();
+    const khanNames = st.khans.map((k) => (S.khan(k) || {}).name).filter(Boolean);
     const admin = isAdmin();
     const hid = admin ? S.hiddenClusters().filter((c) => c.road === r.id) : [];
     const reporters = st.clusters.reduce((t, c) => t + c.count, 0);
@@ -277,14 +309,16 @@
         <div class="ph-item-top"><img src="${esc(photo)}" alt="" loading="lazy" data-zoom="${esc(photo)}">
           <div><div class="chips">${U.sevChip(c.sev)}${statusChip(c.status)}</div>
             <b>${esc(T.reportersN(kh(c.count)))}</b>
-            <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}</small></div></div>
+            <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}${S.khan(c.khan) ? ' · ' + esc(T.khanLabel(S.khan(c.khan).name)) : ''}</small>
+            ${c.status === 'fixed' && c.verifiedN ? `<small class="ver">${icon('shield')}${esc(T.verifiedN(kh(c.verifiedN)))}</small>` : ''}</div></div>
+        ${(c.notes || []).length ? `<div class="notes"><b>${esc(T.notesTitle)}</b>${c.notes.map((n) => `<p>«${esc(n.text)}»<small>${esc(U.fmtDate(n.at))}</small></p>`).join('')}</div>` : ''}
         ${media}<div class="ph-actions">${actions}</div></li>`;
     };
 
     mount(`<div class="op">${top()}
       <main class="op-main">
         <a class="crumb" href="#/op">${icon('back')}${esc(T.backToList)}</a>
-        <div class="road-head"><div><h1>${esc(roadName(r))}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(kh(r.type)))}</span>${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
+        <div class="road-head"><div><h1>${esc(roadName(r))}</h1><div class="chips"><span class="chip chip-new">${esc(T.roadType[r.type])} · ${esc(T.roadWeight(n2(r.type / 3)))}</span>${khanNames.map((k) => `<span class="chip chip-seen">${esc(T.khanLabel(k))}</span>`).join('')}${idx < 3 && st.score > 0 ? `<span class="chip chip-s3">${esc(T.rankTitle)} · ${kh(idx + 1)}</span>` : ''}</div></div>
           <div class="score-pill"><span>${esc(T.scoreLabel)}</span><b>${kh(st.score)}</b></div></div>
         <section class="road-stats">
           ${stat('var(--brand)', T.opStatus.new, kh(st.n.new))}
@@ -293,6 +327,8 @@
           ${stat('var(--ink)', T.statReporters, kh(reporters))}
           ${stat('var(--s3)', T.statOldest, esc(T.daysN(kh(oldest))))}
         </section>
+        <section class="card fx-card"><div class="card-h"><div><h2>${esc(T.formulaTitle)}</h2><p>${esc(T.formula)}</p></div><button type="button" class="btn btn-outline btn-sm" id="fx3">${icon('info')}${esc(T.formulaBtn)}</button></div>
+          <ul class="fx-bars">${['R', 'S', 'C', 'P'].map((k) => `<li><span>${esc(T.factors[k][0])}</span><i><b style="width:${st.f[k] * 100}%"></b></i><em>${n2(st.f[k])} × ${kh(w[k])} = ${n2(st.f[k] * w[k])}</em></li>`).join('')}</ul></section>
         <section class="op-grid">
           <div class="card">
             <div class="card-h"><h2>${esc(T.roadPotholes)}</h2>${st.n.new && !admin ? `<button type="button" class="btn btn-outline btn-sm" id="allSeen">${icon('eye')}${esc(T.markAllSeen)}</button>` : ''}</div>
@@ -301,12 +337,13 @@
           <div class="card mapcard">
             <div class="card-h"><h2>${esc(T.mapTitle)}</h2></div>
             <div class="map-wrap"><div id="rmapop" class="map" role="application" aria-label="${esc(T.mapTitle)}"></div></div>
-            <div class="map-legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
+            <div class="map-legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
           </div>
         </section>
         <p class="copy">${esc(T.copyright)}</p>
       </main></div>`);
     bindTop();
+    $('#fx3').addEventListener('click', formulaSheet);
 
     const map = U.makeMap($('#rmapop'), { zoom: 15, zoomControl: true });
     if (r.line.length) {

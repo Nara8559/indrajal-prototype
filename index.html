@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=4">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -48,6 +48,7 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-city" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l5-3v14M10 21V4h9v17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 8h3M13 11.5h3M13 15h3" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="11" width="3" height="6" rx="1" fill="currentColor"/><rect x="12" y="7" width="3" height="10" rx="1" fill="currentColor"/><rect x="17" y="13" width="3" height="4" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -55,16 +56,18 @@
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="galIn" accept="image/*" hidden>
 <noscript><p style="padding:24px;font-family:sans-serif">សូមបើក JavaScript ដើម្បីប្រើកម្មវិធីនេះ។</p></noscript>
 
-<script src="vendor/leaflet/leaflet.js?v=4"></script>
-<script src="vendor/leaflet-heat.js?v=4"></script>
-<script src="js/strings.js?v=4"></script>
-<script src="js/data.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
-<script src="js/citizen.js?v=4"></script>
-<script src="js/operator.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="vendor/leaflet/leaflet.js?v=5"></script>
+<script src="vendor/leaflet-heat.js?v=5"></script>
+<script src="js/strings.js?v=5"></script>
+<script src="js/data.js?v=5"></script>
+<script src="js/khans.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/citizen.js?v=5"></script>
+<script src="js/operator.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

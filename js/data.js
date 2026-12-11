@@ -6,6 +6,7 @@
 
   IJ.CENTER = [11.5564, 104.9200];
   IJ.DEMO_LOC = { lat: 11.55242, lng: 104.88684, acc: 8 }; // Street 271, next to sample report s1
+  IJ.DEMO_PHOTO_GPS = { lat: 11.55395, lng: 104.88619 }; // presenter mode: a sample gallery photo whose GPS is on Street 271
   IJ.MERGE_M = 20;      // reports closer than this become one pothole (+1)
   IJ.ROAD_SNAP_M = 150; // max distance to name the road
 
@@ -30,9 +31,9 @@
   const P = (k) => `assets/photos/pothole-${k}.svg`;
   const F = (k) => `assets/photos/fixed-${k}.svg`;
 
-  // days = how many days ago it was first reported
+  // days = how many days ago it was first reported. sev here is the old 3-level scale; the store maps it to 2 sizes.
   IJ.SEED = [
-    { id: 's1', road: 'r271', lat: 11.55242, lng: 104.88684, sev: 3, count: 11, status: 'new', days: 3, photo: P('a') },
+    { id: 's1', road: 'r271', lat: 11.55242, lng: 104.88684, sev: 3, count: 11, status: 'new', days: 3, photo: P('a'), notes: ['នៅជិតសាលារៀន។ ក្មេងៗជិះកង់កាត់ទីនេះរាល់ព្រឹក។'] },
     { id: 's2', road: 'r271', lat: 11.55400, lng: 104.88617, sev: 2, count: 4, status: 'new', days: 6, photo: P('b') },
     { id: 's3', road: 'r271', lat: 11.55036, lng: 104.88713, sev: 3, count: 6, status: 'seen', days: 9, seenDays: 2, photo: P('c') },
     { id: 's4', road: 'rnorodom', lat: 11.53490, lng: 104.92931, sev: 2, count: 3, status: 'new', days: 2, photo: P('b') },
@@ -43,7 +44,7 @@
     { id: 's9', road: 'rmonivong', lat: 11.57479, lng: 104.91765, sev: 1, count: 1, status: 'fixed', days: 25, seenDays: 20, fixedDays: 3, photo: P('b'), after: F('a') },
     { id: 's10', road: 'rsihanouk', lat: 11.55575, lng: 104.91453, sev: 2, count: 4, status: 'seen', days: 8, seenDays: 3, photo: P('b') },
     { id: 's11', road: 'rsihanouk', lat: 11.55603, lng: 104.92817, sev: 1, count: 2, status: 'new', days: 3, photo: P('a') },
-    { id: 's12', road: 'rmao', lat: 11.54406, lng: 104.92013, sev: 3, count: 9, status: 'new', days: 5, photo: P('c') },
+    { id: 's12', road: 'rmao', lat: 11.54406, lng: 104.92013, sev: 3, count: 9, status: 'new', days: 5, photo: P('c'), notes: ['ពេលភ្លៀង ទឹកដក់ពេញ មើលមិនឃើញគ្រលុក។'] },
     { id: 's13', road: 'rmao', lat: 11.54875, lng: 104.90613, sev: 2, count: 5, status: 'new', days: 7, photo: P('a') },
     { id: 's14', road: 'rmao', lat: 11.56224, lng: 104.90099, sev: 3, count: 4, status: 'seen', days: 4, seenDays: 1, photo: P('b') },
     { id: 's15', road: 'rrussia', lat: 11.55568, lng: 104.84655, sev: 2, count: 6, status: 'new', days: 10, photo: P('c') },
@@ -51,7 +52,7 @@
     { id: 's17', road: 'rkrom', lat: 11.56651, lng: 104.89640, sev: 1, count: 2, status: 'new', days: 6, photo: P('b') },
     { id: 's18', road: 'rsisowath', lat: 11.57226, lng: 104.92927, sev: 1, count: 1, status: 'fixed', days: 30, seenDays: 26, fixedDays: 6, photo: P('a'), after: F('b') },
     { id: 's19', road: 'rkrom', lat: 11.56828, lng: 104.91228, sev: 2, count: 3, status: 'new', days: 9, photo: P('c') },
-    { id: 's20', road: 'r63', lat: 11.55667, lng: 104.87243, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a') },
+    { id: 's20', road: 'r63', lat: 11.55667, lng: 104.87243, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a'), verifiedN: 1 },
     { id: 's21', road: 'r63', lat: 11.55836, lng: 104.87576, sev: 1, count: 1, status: 'new', days: 1, photo: P('a') },
     { id: 's22', road: 'rnorodom', lat: 11.55305, lng: 104.92879, sev: 2, count: 2, status: 'seen', days: 6, seenDays: 2, photo: P('c') },
     { id: 's23', road: 'r155', lat: 11.54119, lng: 104.91530, sev: 3, count: 4, status: 'new', days: 3, photo: P('a') },

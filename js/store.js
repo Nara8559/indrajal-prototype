@@ -5,8 +5,11 @@
 (function () {
   const IJ = window.IJ;
   const V = 'ij1.';
-  const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo', log: V + 'log' };
-  const SEED_V = 4; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo', log: V + 'log', weights: V + 'weights' };
+  const SEED_V = 5; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  /* Size changed on 11 Dec 2026 from 3 levels to 2 (smaller / bigger than a motorbike tyre).
+     Old data: small and medium (palm, tyre-sized) -> 1, dangerous -> 2. Same rule for example data and kept reports. */
+  const toSize = (v) => (v >= 3 ? 2 : 1);
   const LOG_MAX = 200;
   const mem = {};   // holds values whose write to localStorage failed (blocked or full); always newer than storage
   const DAY = 86400000;
@@ -55,19 +58,38 @@
     return bd <= IJ.ROAD_SNAP_M ? best : null;
   }
   function road(id) { return IJ.ROADS.find((r) => r.id === id) || IJ.OTHER_ROAD; }
+  /* Khan code of a point: the khan whose OpenStreetMap outline contains it (crossing count), or null outside Phnom Penh */
+  function khanAt(p) {
+    const L = IJ.KHAN_LINES || {};
+    for (const code in L) {
+      let c = false;
+      L[code].forEach((ln) => {
+        for (let i = 1; i < ln.length; i++) {
+          const a = ln[i - 1], b = ln[i];
+          if ((a[0] > p.lat) !== (b[0] > p.lat) && p.lng < ((b[1] - a[1]) * (p.lat - a[0])) / (b[0] - a[0]) + a[1]) c = !c;
+        }
+      });
+      if (c) return code;
+    }
+    return null;
+  }
+  const khan = (code) => (IJ.KHANS && IJ.KHANS[code]) || null;
 
   /* ---------- seed / demo ---------- */
   function seed(now) {
     now = now || Date.now();
     const clusters = IJ.SEED.map((s) => ({
-      id: s.id, road: s.road, lat: s.lat, lng: s.lng, sev: s.sev, baseSev: s.sev, count: s.count, status: s.status,
+      id: s.id, road: s.road, lat: s.lat, lng: s.lng, sev: toSize(s.sev), baseSev: toSize(s.sev), count: s.count, status: s.status,
+      khan: khanAt(s),
       createdAt: now - s.days * DAY - 3600000 * 3,
       seenAt: s.seenDays != null ? now - s.seenDays * DAY : null,
       fixedAt: s.fixedDays != null ? now - s.fixedDays * DAY : null,
       photo: s.photo, after: s.after || null, sample: true,
+      notes: (s.notes || []).map((t) => ({ at: now - s.days * DAY, text: t, sub: null })),
+      verifiedN: s.verifiedN || 0,
       hidden: s.hidden ? { reason: s.hidden.reason, at: now - s.hidden.days * DAY - 3600000 * 5, by: 'admin' } : null
     }));
-    const subs = IJ.SEED_MINE.map((m) => ({ id: m.id, cluster: m.cluster, sev: m.sev, at: now - m.days * DAY - 3600000 * 3, photo: null, sample: true }));
+    const subs = IJ.SEED_MINE.map((m) => ({ id: m.id, cluster: m.cluster, sev: toSize(m.sev), at: now - m.days * DAY - 3600000 * 3, photo: null, sample: true }));
     // Example activity log, built from the sample dates so it matches the dashboard
     const log = [];
     clusters.forEach((c) => {
@@ -88,6 +110,10 @@
     if (v === SEED_V) return;
     const keepC = v ? allClusters().filter((c) => !c.sample) : [];
     const keepS = v ? subs().filter((s) => !s.sample && keepC.some((c) => c.id === s.cluster)) : [];
+    if (v && v < 5) { // reports kept from before the 2-size change
+      keepC.forEach((c) => { c.sev = toSize(c.sev); c.khan = c.khan || khanAt(c); c.notes = c.notes || []; c.verifiedN = c.verifiedN || 0; });
+      keepS.forEach((s) => { s.sev = toSize(s.sev); });
+    }
     seed();
     if (keepC.length) saveClusters(allClusters().concat(keepC));
     if (keepS.length) saveSubs(keepS.concat(subs()));
@@ -127,7 +153,8 @@
   }
 
   /* Add a citizen report. Merges into an open pothole within MERGE_M metres. */
-  function addReport({ lat, lng, sev, photo }) {
+  function addReport({ lat, lng, sev, photo, comment }) {
+    comment = String(comment || '').trim().slice(0, 200);
     const all = allClusters();
     const p = { lat, lng };
     let near = null, nd = Infinity;
@@ -146,13 +173,14 @@
       c.sev = Math.max(c.sev, sev);
     } else {
       const r = roadAt(p);
-      c = { id: uid('c'), road: r ? r.id : 'rother', lat, lng, sev, count: 1, status: 'new', createdAt: now, seenAt: null, fixedAt: null, photo: null, photoSub: subId, after: null };
+      c = { id: uid('c'), road: r ? r.id : 'rother', khan: khanAt(p), lat, lng, sev, count: 1, status: 'new', createdAt: now, seenAt: null, fixedAt: null, photo: null, photoSub: subId, after: null, notes: [], verifiedN: 0 };
       all.push(c);
     }
+    if (comment) { c.notes = (c.notes || []).concat({ at: now, text: comment, sub: subId }).slice(-5); }
     const okC = saveClusters(all);
     const list = subs();
     const s = session();
-    const sub = { id: subId, cluster: c.id, sev, at: now, photo: photo || null, phone: s ? s.phone : null };
+    const sub = { id: subId, cluster: c.id, sev, at: now, photo: photo || null, phone: s ? s.phone : null, comment: comment || null };
     list.unshift(sub);
     let okS = saveSubs(list);
     let lostPhoto = false;
@@ -163,10 +191,30 @@
     return { cluster: c, merged, sub, lostPhoto, saved: okC && okS };
   }
 
-  function deleteSub(id) {
+  /* Panel rule (11 Dec 2026): a citizen can delete a report only while it is "sent".
+     Once an official has acknowledged the pothole (seen or fixed), it stays. If an official reopens it, it is "sent" again. */
+  function canDelete(sub) {
+    const c = sub && cluster(sub.cluster);
+    return !!c && c.status === 'new';
+  }
+  /* Citizen confirms the repair (optional, own report only, after "fixed") */
+  function verifyFix(subId) {
+    const list = subs();
+    const s = list.find((x) => x.id === subId);
+    const all = allClusters();
+    const c = s && all.find((x) => x.id === s.cluster);
+    if (!s || !c || c.status !== 'fixed' || s.verified) return false;
+    s.verified = Date.now();
+    c.verifiedN = (c.verifiedN || 0) + 1;
+    saveSubs(list);
+    return saveClusters(all);
+  }
+
+  function deleteSub(id, force) {
     const list = subs();
     const i = list.findIndex((s) => s.id === id);
     if (i < 0) return null;
+    if (!force && !canDelete(list[i])) return null;
     const [sub] = list.splice(i, 1);
     saveSubs(list);
     const all = allClusters();
@@ -174,8 +222,9 @@
     let removedCluster = null, prev = null;
     if (ci >= 0) {
       const cl = all[ci];
-      prev = { count: cl.count, photoSub: cl.photoSub, sev: cl.sev };
+      prev = { count: cl.count, photoSub: cl.photoSub, sev: cl.sev, notes: cl.notes };
       cl.count = Math.max(0, cl.count - 1);
+      if (cl.notes) cl.notes = cl.notes.filter((n) => n.sub !== sub.id);
       if (cl.count === 0 && !cl.sample) {
         removedCluster = all.splice(ci, 1)[0];
       } else {
@@ -198,7 +247,7 @@
       if (removedCluster) a.push(removedCluster);
       else {
         const c = a.find((x) => x.id === sub.cluster);
-        if (c && prev) { c.count = prev.count; c.photoSub = prev.photoSub; c.sev = prev.sev; }
+        if (c && prev) { c.count = prev.count; c.photoSub = prev.photoSub; c.sev = prev.sev; c.notes = prev.notes; }
       }
       saveClusters(a);
     };
@@ -219,7 +268,10 @@
     if (!c) return false;
     const now = Date.now();
     c.status = status;
-    if (status === 'new') { c.seenAt = null; c.fixedAt = null; c.after = null; }
+    if (status === 'new') {
+      c.seenAt = null; c.fixedAt = null; c.after = null; c.verifiedN = 0;
+      const l = subs(); l.forEach((s) => { if (s.cluster === c.id) delete s.verified; }); saveSubs(l);
+    }
     if (status === 'seen') { c.seenAt = c.seenAt || now; c.fixedAt = null; }
     if (status === 'fixed') { c.seenAt = c.seenAt || now; c.fixedAt = now; if (after) c.after = after; }
     const ok = saveClusters(all);
@@ -248,27 +300,54 @@
     return ok;
   }
 
-  /* Road ranking: score = sum(count x severity) x road weight, open potholes only (hidden reports are not counted) */
+  /* Road ranking (panel, 11 Dec 2026): RR = (w1 R + w2 S + w3 C + w4 P) x 100, open potholes only, hidden reports not counted.
+     Every factor is on a fixed 0-1 scale so a score can be worked out by hand:
+       R = reporters on open potholes / 50 (max 1)    S = share of open potholes bigger than a tyre
+       C = road type / 3 (boulevard 1)                P = mean khan population of the open potholes / 300,000 (MEF 2019; khan from OSM outlines)
+     The weights are a proposal: the team decides them; an admin can change them on this device. */
+  const RR = { repCap: 50, popCap: 300000, weights: { R: 0.4, S: 0.3, C: 0.2, P: 0.1 } };
+  function weights() {
+    const w = read(K.weights, null);
+    return w && ['R', 'S', 'C', 'P'].every((k) => typeof w[k] === 'number') ? w : Object.assign({}, RR.weights);
+  }
+  function setWeights(w) {
+    if (w) write(K.weights, w); else remove(K.weights);
+    addLog({ act: 'weights', road: null });
+  }
+  function factors(open, type) {
+    if (!open.length) return { R: 0, S: 0, C: 0, P: 0, reporters: 0, big: 0, pop: 0 };
+    const reporters = open.reduce((t, c) => t + c.count, 0);
+    const big = open.filter((c) => c.sev === 2).length;
+    const pops = open.map((c) => (khan(c.khan) || {}).pop || 0);
+    const pop = pops.reduce((a, b) => a + b, 0) / pops.length;
+    return { R: Math.min(1, reporters / RR.repCap), S: big / open.length, C: (type || 1) / 3, P: Math.min(1, pop / RR.popCap), reporters, big, pop };
+  }
+  function scoreOf(f, w) { return Math.round(100 * (w.R * f.R + w.S * f.S + w.C * f.C + w.P * f.P)); }
   function roadStats() {
     const all = clusters();
+    const w = weights();
     const map = {};
     all.forEach((c) => {
       const r = road(c.road);
       const key = r.id;
-      if (!map[key]) map[key] = { road: r, clusters: [], score: 0, open: 0, n: { new: 0, seen: 0, fixed: 0 }, reports: 0, sevMix: { 1: 0, 2: 0, 3: 0 }, oldest: null };
+      if (!map[key]) map[key] = { road: r, clusters: [], openList: [], score: 0, open: 0, n: { new: 0, seen: 0, fixed: 0 }, reports: 0, sevMix: { 1: 0, 2: 0 }, oldest: null };
       const s = map[key];
       s.clusters.push(c);
       s.n[c.status] += 1;
       s.reports += c.count;
       if (c.status !== 'fixed') {
         s.open += 1;
-        s.score += c.count * c.sev;
+        s.openList.push(c);
         s.sevMix[c.sev] += 1;
         if (!s.oldest || c.createdAt < s.oldest) s.oldest = c.createdAt;
       }
     });
-    return Object.values(map).map((s) => { s.score = s.score * (s.road.type || 1); return s; })
-      .sort((a, b) => b.score - a.score || b.reports - a.reports);
+    return Object.values(map).map((s) => {
+      s.f = factors(s.openList, s.road.type);
+      s.score = s.open ? scoreOf(s.f, w) : 0;
+      s.khans = [...new Set(s.clusters.map((c) => c.khan).filter(Boolean))];
+      return s;
+    }).sort((a, b) => b.score - a.score || b.reports - a.reports);
   }
 
   /* ---------- citizen session ----------
@@ -287,8 +366,12 @@
   }
   function logout() { pending = null; remove(K.session); }
   function withdraw() {
-    // delete this person's own reports (and their effect on counts, severity and photos), then the phone number
-    mySubs().filter((s) => !s.sample).forEach((s) => deleteSub(s.id));
+    // Reports the authority has not seen yet are deleted (with their effect on counts, size and photos).
+    // Reports already acknowledged stay for the officials, but without the phone number. Then the phone number is removed.
+    mySubs().filter((s) => !s.sample).forEach((s) => {
+      if (canDelete(s)) deleteSub(s.id, true);
+      else { const l = subs(); const x = l.find((y) => y.id === s.id); if (x) { x.phone = null; x.anon = true; saveSubs(l); } }
+    });
     pending = null;
     remove(K.session);
   }
@@ -309,7 +392,8 @@
 
   IJ.store = {
     K, ensureSeed, resetAll, isDemo, setDemo,
-    clusters, allClusters, hiddenClusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, setStatus, hide, unhide, log, roadStats, road, roadAt, dist,
+    clusters, allClusters, hiddenClusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, canDelete, verifyFix, setStatus, hide, unhide, log, roadStats, road, roadAt, dist,
+    khanAt, khan, RR, weights, setWeights, scoreOf,
     session, setPhone, verify, consent, logout, withdraw, citizenState,
     opLoggedIn, opLogin, opLogout, opRole
   };

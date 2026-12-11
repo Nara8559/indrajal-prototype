@@ -117,7 +117,7 @@
     });
   }
   function heatPoints(list) {
-    return list.filter((c) => c.status !== 'fixed').map((c) => [c.lat, c.lng, Math.min(1, (c.count * c.sev) / 18 + 0.15)]);
+    return list.filter((c) => c.status !== 'fixed').map((c) => [c.lat, c.lng, Math.min(1, (c.count * c.sev) / 12 + 0.15)]);
   }
   function heatLayer(list) {
     return L.heatLayer(heatPoints(list), {
@@ -161,20 +161,52 @@
     return cv.toDataURL('image/jpeg', 0.72);
   }
 
-  /* Severity illustration used on the rating cards */
+  /* Size illustration on the cards: the pothole next to a motorbike tyre (1 = smaller, 2 = bigger) */
   function sevArt(sev) {
-    const r = { 1: [9, 5], 2: [15, 8], 3: [22, 12] }[sev];
-    const warn = sev === 3 ? '<path d="M50 6l9 16H41z" fill="#fff" stroke="#1B1F23" stroke-width="1.5" stroke-linejoin="round"/><path d="M50 12v5" stroke="#1B1F23" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="19.6" r="1.1" fill="#1B1F23"/>' : '';
-    const wheel = sev === 2 ? '<circle cx="50" cy="15" r="8" fill="none" stroke="#fff" stroke-width="2"/><circle cx="50" cy="15" r="2" fill="#fff"/><path d="M50 7v16M42 15h16" stroke="#fff" stroke-width="1"/>' : '';
-    const hand = sev === 1 ? '<path d="M45 22v-8.5a1.6 1.6 0 0 1 3.2 0V12a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v1.6a1.5 1.5 0 0 1 3 0V20c0 3-2 5.2-5.4 5.2h-1.5c-2 0-3.2-.9-4.2-2.2l-2.8-3.6a1.4 1.4 0 0 1 2.2-1.7z" fill="#fff"/>' : '';
+    const r = sev === 2 ? [21, 11] : [8, 4.5];
+    const warn = sev === 2 ? '<path d="M14 6l8 14H6z" fill="#fff" stroke="#1B1F23" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 11v4.5" stroke="#1B1F23" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="17.8" r="1.1" fill="#1B1F23"/>' : '';
+    const tyre = '<circle cx="48" cy="17" r="10" fill="none" stroke="#fff" stroke-width="3"/><circle cx="48" cy="17" r="3" fill="#fff"/>';
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="#3B4249"/>
-      <path d="M2 46h60" stroke="#F2C230" stroke-width="2.2" stroke-dasharray="8 6"/>
-      <ellipse cx="30" cy="40" rx="${r[0] + 3}" ry="${r[1] + 2}" fill="#5E666E"/><ellipse cx="30" cy="40" rx="${r[0]}" ry="${r[1]}" fill="#16191C"/>${warn}${wheel}${hand}</svg>`;
+      <path d="M2 54h60" stroke="#F2C230" stroke-width="2.2" stroke-dasharray="8 6"/>
+      <ellipse cx="30" cy="42" rx="${r[0] + 3}" ry="${r[1] + 2}" fill="#5E666E"/><ellipse cx="30" cy="42" rx="${r[0]}" ry="${r[1]}" fill="#16191C"/>${tyre}${warn}</svg>`;
+  }
+
+  /* GPS inside a JPEG photo (EXIF). Read from the original file, before shrinking (the canvas drops EXIF).
+     Returns {lat, lng} or null. Any problem (HEIC, no EXIF, stripped by the phone or a chat app) counts as "no GPS". */
+  async function readGps(file) {
+    try {
+      const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+      const v = new DataView(buf);
+      if (v.getUint16(0) !== 0xFFD8) return null;
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        const marker = v.getUint16(o), len = v.getUint16(o + 2);
+        if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return gpsFromTiff(v, o + 10);
+        if ((marker & 0xFF00) !== 0xFF00) return null;
+        o += 2 + len;
+      }
+    } catch (e) { }
+    return null;
+  }
+  function gpsFromTiff(v, t) {
+    const le = v.getUint16(t) === 0x4949;
+    const u16 = (p) => v.getUint16(p, le), u32 = (p) => v.getUint32(p, le);
+    const entries = (ifd) => { const n = u16(t + ifd), out = {}; for (let i = 0; i < n; i++) { const e = t + ifd + 2 + i * 12; out[u16(e)] = e; } return out; };
+    const ifd0 = entries(u32(t + 4));
+    if (!ifd0[0x8825]) return null;
+    const g = entries(u32(ifd0[0x8825] + 8));
+    if (!g[2] || !g[4]) return null;
+    const rat = (e) => { const p = t + u32(e + 8); const r = (i) => u32(p + i * 8) / (u32(p + i * 8 + 4) || 1); return r(0) + r(1) / 60 + r(2) / 3600; };
+    const ref = (e) => (e ? String.fromCharCode(v.getUint8(e + 8)) : '');
+    let lat = rat(g[2]), lng = rat(g[4]);
+    if (ref(g[1]) === 'S') lat = -lat;
+    if (ref(g[3]) === 'W') lng = -lng;
+    return isFinite(lat) && isFinite(lng) && (lat || lng) ? { lat, lng } : null;
   }
 
   const sevName = (s) => T.sev[s][0];
   const chip = (cls, txt) => `<span class="chip ${cls}">${esc(txt)}</span>`;
   const sevChip = (s) => chip('chip-s' + s, sevName(s));
 
-  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, sevArt, sevName, chip, sevChip };
+  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, readGps, sevArt, sevName, chip, sevChip };
 })();

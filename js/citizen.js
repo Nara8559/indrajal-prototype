@@ -197,12 +197,13 @@
     mount(`<div class="capp">${topBrand()}
       <main class="c-body c-body--map">
         <div id="map" class="map" role="application" aria-label="${esc(T.mapLabel)}"></div>
-        <div class="legend">${[1, 2, 3].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.legendFixed)}</span></div>
+        <div class="legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.legendFixed)}</span></div>
         <div class="map-hint" id="zh" hidden>${esc(T.zoomHint)}</div>
         <button class="fab-locate" id="loc" type="button" aria-label="${esc(T.locateMe)}">${icon('locate')}</button>
         <div class="report-dock">
           <button class="btn btn-primary btn-xl" id="rep" type="button">${icon('camera')}<span>${esc(T.reportBtn)}</span></button>
-          ${demo ? `<button class="btn-link" id="sample" type="button">${esc(T.samplePhoto)}</button>` : ''}
+          <div class="dock-links"><button class="btn-link" id="gal" type="button">${icon('image')}${esc(T.galleryBtn)}</button>
+          ${demo ? `<button class="btn-link" id="sample" type="button">${esc(T.samplePhoto)}</button>` : ''}</div>
         </div>
       </main>${tabs('map')}</div>`);
     const map = U.makeMap($('#map'), { zoom: 13 });
@@ -228,24 +229,48 @@
       }).catch(() => U.toast(T.noLocation));
     });
     $('#rep').addEventListener('click', () => startReport(false));
+    $('#gal').addEventListener('click', () => {
+      if (!demo) return startGallery();
+      // Presenter mode: show both photo-location cases without needing a real photo
+      const sh = U.sheet(`<h2>${esc(T.galleryTitle)}</h2>
+        <button type="button" class="btn btn-outline btn-lg" data-g="gps">${icon('pin')}${esc(T.demoGps)}</button>
+        <button type="button" class="btn btn-outline btn-lg" data-g="nogps">${icon('image')}${esc(T.demoNoGps)}</button>
+        <button type="button" class="btn btn-outline btn-lg" data-g="real">${icon('image')}${esc(T.pickReal)}</button>`, { label: T.galleryTitle });
+      $$('[data-g]', sh.el).forEach((b) => b.addEventListener('click', () => {
+        const g = b.dataset.g;
+        U.closeSheet();
+        if (g === 'real') return startGallery();
+        galleryDraft(IJ.SAMPLE_PHOTOS[g === 'gps' ? 1 : 2], g === 'gps' ? Object.assign({}, IJ.DEMO_PHOTO_GPS) : null);
+      }));
+    });
     if (demo) $('#sample').addEventListener('click', () => startReport(true));
   };
 
   /* ---------------- Report flow ---------------- */
-  function pickPhoto(onPhoto) {
-    const cam = document.getElementById('cam');
-    cam.value = '';
-    cam.onchange = async () => {
-      const f = cam.files && cam.files[0];
+  function pickPhoto(onPhoto, gallery) {
+    const inp = document.getElementById(gallery ? 'galIn' : 'cam');
+    inp.value = '';
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0];
       if (!f) return;
       U.toast(T.photoProcessing);
-      try { const data = await U.shrinkPhoto(f); U.hideToast(); onPhoto(data); }
-      catch (e) { U.toast(T.photoError); }
+      try {
+        const gps = gallery ? await U.readGps(f) : null; // read before shrinking: the canvas drops EXIF
+        const data = await U.shrinkPhoto(f);
+        U.hideToast(); onPhoto(data, gps);
+      } catch (e) { U.toast(T.photoError); }
     };
-    cam.click();
+    inp.click();
   }
+  /* Photo chosen from the phone: never assume the phone's current position. Ask (panel flow, 11 Dec 2026):
+     photo has GPS -> ask to use it or pin;  no GPS -> ask to use current location or pin (20 m circle). */
+  function galleryDraft(photo, gps) {
+    IJ.draft = { photo, loc: null, locState: 'ask', onLoc: null, src: 'gallery', exif: gps && inCity(gps) ? gps : null };
+    location.hash = '#/c/rate';
+  }
+  function startGallery() { pickPhoto((data, gps) => galleryDraft(data, gps), true); }
   function startReport(sample) {
-    const d = (IJ.draft = { photo: null, loc: null, locState: 'pending', onLoc: null });
+    const d = (IJ.draft = { photo: null, loc: null, locState: 'pending', onLoc: null, src: 'camera' });
     getLoc().then((p) => {
       if (IJ.draft !== d || d.locState === 'manual') return;
       if (inCity(p)) { d.loc = p; d.locState = 'ok'; } else { d.locState = 'fail'; }
@@ -275,10 +300,12 @@
         </div>
         <div class="loc-line" id="ll" aria-live="polite"></div>
         <div class="q"><h2>${esc(T.q)}</h2><p>${esc(T.qHint)}</p></div>
-        <div class="sev-list" id="sl">${[1, 2, 3].map((s) => `<button type="button" class="sev-card s${s}" data-sev="${s}">${U.sevArt(s)}<span><b>${esc(T.sev[s][0])}</b><small>${esc(T.sev[s][1])}</small></span><i class="bar"></i></button>`).join('')}</div>
+        <div class="sev-list" id="sl" role="radiogroup" aria-label="${esc(T.q)}">${[1, 2].map((s) => `<button type="button" class="sev-card s${s}" data-sev="${s}" role="radio" aria-checked="false">${U.sevArt(s)}<span><b>${esc(T.sev[s][0])}</b><small>${esc(T.sev[s][1])}</small></span><i class="bar"></i></button>`).join('')}</div>
+        <label class="field cmt" for="cmt"><span>${esc(T.commentLabel)}</span><textarea class="text-field" id="cmt" rows="2" maxlength="200" placeholder="${esc(T.commentPh)}"></textarea><small class="field-hint">${icon('shield')}${esc(T.commentNote)}</small></label>
+        <button type="button" class="btn btn-primary btn-xl" id="send" disabled>${icon('send')}<span>${esc(T.sendBtn)}</span></button>
         <p class="safety">${icon('warning')}<span>${esc(T.safety)}</span></p>
       </div></main></div>`);
-    const map = U.makeMap($('#rmap'), { zoom: 16, center: d.loc ? [d.loc.lat, d.loc.lng] : IJ.CENTER });
+    const map = U.makeMap($('#rmap'), { zoom: 16, center: d.loc ? [d.loc.lat, d.loc.lng] : d.exif ? [d.exif.lat, d.exif.lng] : IJ.CENTER });
     const pin = L.divIcon({ className: 'pin-wrap', html: `<svg class="drop-pin" viewBox="0 0 24 30" aria-hidden="true"><use href="#i-droppin"/></svg>`, iconSize: [34, 44], iconAnchor: [17, 42] });
     let marker = null, circle = null, big = false;
     function bigMap(on) {
@@ -287,62 +314,101 @@
       setTimeout(() => { map.invalidateSize(); if (d.loc) map.panTo([d.loc.lat, d.loc.lng], { animate: false }); }, 60);
       renderLoc();
     }
-    function place(p, byHand) {
-      d.loc = { lat: p.lat, lng: p.lng, acc: byHand ? 0 : (p.acc || 25) };
-      if (byHand) d.locState = 'manual';
+    function mark(p, radius, manual) {
       if (!marker) marker = L.marker([p.lat, p.lng], { icon: pin, keyboard: false, interactive: false }).addTo(map);
       else marker.setLatLng([p.lat, p.lng]);
       if (circle) { map.removeLayer(circle); circle = null; }
-      if (!byHand && d.loc.acc) circle = L.circle([p.lat, p.lng], { radius: Math.min(d.loc.acc, 80), color: '#2C6CB3', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+      if (radius) circle = L.circle([p.lat, p.lng], { radius, color: manual ? '#D62B1F' : '#2C6CB3', weight: manual ? 2 : 1, dashArray: manual ? '5 5' : null, fillOpacity: 0.12, interactive: false }).addTo(map);
+    }
+    // A manual pin means the pothole is within a 20 m circle around it (panel flowchart)
+    function place(p, how) {
+      d.loc = { lat: p.lat, lng: p.lng, acc: how === 'gps' ? (p.acc || 25) : how === 'manual' ? 20 : 0 };
+      if (how === 'manual') d.locState = 'manual';
+      if (how === 'photo') d.locState = 'photo';
+      mark(p, how === 'gps' ? Math.min(d.loc.acc, 80) : how === 'manual' ? 20 : 0, how === 'manual');
       renderLoc();
     }
     function renderLoc() {
-      const ll = $('#ll'), sl = $('#sl');
+      const ll = $('#ll');
       if (!ll) return;
+      const ready = !!d.loc && !['ask', 'pinning', 'pending'].includes(d.locState);
+      $('#sl').classList.toggle('locked', !ready);
+      syncSend();
+      if (d.locState === 'ask') {
+        // Always ask the citizen, whether or not the photo has GPS
+        const r = d.exif && S.roadAt(d.exif);
+        ll.className = 'loc-line ask';
+        ll.innerHTML = `${icon(d.exif ? 'pin' : 'image')}<div><b>${esc(d.exif ? T.askGps(r ? r.name : T.locOtherRoad) : T.askNoGps)}</b>
+          <div class="ask-btns">${d.exif ? `<button type="button" class="btn btn-dark btn-sm" id="aPhoto">${esc(T.usePhotoLoc)}</button>` : `<button type="button" class="btn btn-dark btn-sm" id="aNow">${esc(T.useNowLoc)}</button>`}
+          <button type="button" class="btn btn-outline btn-sm" id="aPin">${esc(T.pinMyself)}</button></div></div>`;
+        if (d.exif) { mark(d.exif, 0); map.setView([d.exif.lat, d.exif.lng], 17, { animate: false }); }
+        const a1 = $('#aPhoto'), a2 = $('#aNow');
+        if (a1) a1.addEventListener('click', () => place(d.exif, 'photo'));
+        if (a2) a2.addEventListener('click', () => { d.locState = 'pending'; renderLoc(); useGps(); });
+        $('#aPin').addEventListener('click', () => { d.locState = 'pinning'; d.loc = null; if (marker) { map.removeLayer(marker); marker = null; } bigMap(true); });
+        return;
+      }
+      if (d.locState === 'pinning') {
+        ll.className = 'loc-line';
+        ll.innerHTML = `${icon('pin')}<div><b>${esc(T.pinHint)}</b></div>`;
+        return;
+      }
       if (d.locState === 'pending') {
         ll.className = 'loc-line';
         ll.innerHTML = `<span class="spin" style="color:var(--seen)"></span><div><b>${esc(T.locating)}</b></div>`;
-        sl.classList.add('locked');
         return;
       }
       if (!d.loc) {
         ll.className = 'loc-line warn';
         ll.innerHTML = `${icon('pin')}<div><b>${esc(T.locFail)}</b></div>`;
-        sl.classList.add('locked');
         if (!big) { big = true; $('#rt').classList.add('big'); setTimeout(() => map.invalidateSize(), 60); }
         return;
       }
       const r = S.roadAt(d.loc);
-      const sub = d.locState === 'manual' ? T.placedByHand : T.accuracy(kh(Math.round(d.loc.acc || 25)));
+      const sub = d.locState === 'manual' ? T.placedByHand : d.locState === 'photo' ? T.fromPhoto : T.accuracy(kh(Math.round(d.loc.acc || 25)));
       ll.className = 'loc-line';
       ll.innerHTML = `${icon('pin')}<div><b>${esc(r ? r.name : T.locOtherRoad)}</b><small>${esc(sub)}</small></div><button type="button" class="btn-link" id="fix">${esc(big ? T.locDone : T.locWrong)}</button>`;
       $('#fix').addEventListener('click', () => bigMap(!big));
-      sl.classList.remove('locked');
     }
-    map.on('click', (e) => place(e.latlng, true));
+    function useGps() {
+      getLoc().then((p) => {
+        if (IJ.draft !== d || d.locState !== 'pending') return;
+        if (inCity(p)) { d.locState = 'ok'; place(p, 'gps'); map.setView([p.lat, p.lng], 17, { animate: false }); } else { d.locState = 'fail'; renderLoc(); }
+      }).catch(() => { if (IJ.draft === d && d.locState === 'pending') { d.locState = 'fail'; renderLoc(); } });
+    }
+    map.on('click', (e) => { if (d.locState !== 'ask') place(e.latlng, 'manual'); });
     d.onLoc = () => {
       if (!$('#ll')) return;
-      if (d.loc) { place(d.loc, d.locState === 'manual'); map.setView([d.loc.lat, d.loc.lng], 17, { animate: false }); }
+      if (d.loc) { place(d.loc, d.locState === 'manual' ? 'manual' : 'gps'); map.setView([d.loc.lat, d.loc.lng], 17, { animate: false }); }
       else renderLoc();
     };
-    if (d.locState === 'pending') renderLoc(); else d.onLoc();
+    if (d.locState === 'pending' || d.locState === 'ask') renderLoc(); else d.onLoc();
 
-    $('#retake').addEventListener('click', () => pickPhoto((data) => { d.photo = data; $('#ph').src = data; }));
-    let sent = false;
+    $('#retake').addEventListener('click', () => {
+      if (d.src === 'gallery') return pickPhoto((data, gps) => { galleryDraft(data, gps); U.cleanup(); C.rate(); }, true);
+      pickPhoto((data) => { d.photo = data; $('#ph').src = data; });
+    });
+    // Choose a size (required), add a comment (optional), then send
+    function syncSend() { const b = $('#send'); if (b) b.disabled = !d.sev; }
     $$('.sev-card').forEach((b) => b.addEventListener('click', () => {
+      d.sev = +b.dataset.sev;
+      $$('.sev-card').forEach((x) => { const on = x === b; x.classList.toggle('picked', on); x.setAttribute('aria-checked', on); });
+      syncSend();
+    }));
+    let sent = false;
+    $('#send').addEventListener('click', () => {
       if (sent) return;
       if (S.citizenState() !== 'ok') { IJ.draft = null; location.replace('#/c/login'); return; }
-      if (!d.loc) { U.toast(d.locState === 'pending' ? T.locating : T.needLoc); if (d.locState !== 'pending' && !big) bigMap(true); return; }
+      if (!d.sev) { U.toast(T.needSize); return; }
+      if (!d.loc || ['ask', 'pinning', 'pending'].includes(d.locState)) { U.toast(d.locState === 'pending' ? T.locating : T.needLoc); if (d.locState === 'fail' && !big) bigMap(true); return; }
       sent = true;
-      b.classList.add('picked');
-      const sev = +b.dataset.sev;
-      const res = S.addReport({ lat: d.loc.lat, lng: d.loc.lng, sev, photo: d.photo });
+      const res = S.addReport({ lat: d.loc.lat, lng: d.loc.lng, sev: d.sev, photo: d.photo, comment: $('#cmt').value });
       if (!res.saved) U.toast(T.notSaved); else if (res.lostPhoto) U.toast(T.storageFull);
       IJ.lastSent = { clusterId: res.cluster.id, subId: res.sub.id };
       IJ.draft = null;
       try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) { }
       U.later(() => { location.replace('#/c/sent'); }, 220);
-    }));
+    });
   };
 
   /* ---------------- Sent ---------------- */
@@ -372,17 +438,23 @@
   };
 
   /* ---------------- My reports ---------------- */
+  /* Timeline (panel, 11 Dec 2026): sent -> authority saw it -> fixed -> verified by the reporter (optional) */
   function track(sub, c) {
-    const st = c.status;
-    const on = { new: 1, seen: 2, fixed: 3 }[st];
-    const fill = { 1: 0, 2: 33.33, 3: 66.66 }[on];
+    const on = c.status === 'fixed' && sub.verified ? 4 : { new: 1, seen: 2, fixed: 3 }[c.status];
     const steps = [
       ['clock', T.status.new, sub.at],
       ['eye', T.status.seen, c.seenAt],
-      ['check', T.status.fixed, c.fixedAt]
+      ['check', T.status.fixed, c.fixedAt],
+      ['shield', T.status.verified, sub.verified]
     ];
-    return `<ol class="track"><span class="fill" style="width:${fill}%"></span>${steps.map(([ic, l, ts], i) =>
+    return `<ol class="track"><span class="fill" style="width:${((on - 1) / 3) * 75}%"></span>${steps.map(([ic, l, ts], i) =>
       `<li class="k${i + 1}${i < on ? ' on' : ''}"><span class="dot">${icon(ic)}</span>${esc(l)}${i < on && ts ? `<small>${U.fmtDate(ts)}</small>` : ''}</li>`).join('')}</ol>`;
+  }
+  /* Delete only while "sent"; afterwards say why it cannot be deleted */
+  function footRight(sub) {
+    return S.canDelete(sub)
+      ? `<button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button>`
+      : `<span class="locked-note">${esc(T.noDelete)}</span>`;
   }
   function repCard(sub) {
     const c = S.cluster(sub.cluster);
@@ -393,15 +465,16 @@
       // Hidden by an admin: the reporter still sees the report and why it is not on the public map
       return `<article class="rep-card"><div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-hidden', T.statusHidden)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>
         <p class="note">${icon('info')}<span>${esc(T.hiddenWhy(T.hideReasons[c.hidden.reason] || c.hidden.reason))}</span></p>
-        <div class="rep-foot"><span></span><button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button></div></article>`;
+        <div class="rep-foot"><span></span>${footRight(sub)}</div></article>`;
     }
     const media = c.status === 'fixed' && c.after
       ? `<div class="ba"><figure><img src="${esc(photo)}" alt=""><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt=""><figcaption>${esc(T.after)}</figcaption></figure></div>
          <div><b style="font-size:17px">${esc(r.name || T.locOtherRoad)}</b><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-fixed', T.status.fixed)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div>`
       : `<div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-' + c.status, T.status[c.status])}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>`;
-    return `<article class="rep-card">${media}${track(sub, c)}
-      <div class="rep-foot"><span>${icon('people', '')} ${esc(T.peopleReported(kh(c.count)))}</span>
-      <button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button></div></article>`;
+    const verify = c.status === 'fixed' && !sub.verified
+      ? `<div class="verify"><button type="button" class="btn btn-green btn-block" data-ver="${esc(sub.id)}">${icon('shield')}${esc(T.verifyBtn)}</button><small>${esc(T.verifyHint)}</small></div>` : '';
+    return `<article class="rep-card">${media}${track(sub, c)}${verify}
+      <div class="rep-foot"><span>${icon('people', '')} ${esc(T.peopleReported(kh(c.count)))}</span>${footRight(sub)}</div></article>`;
   }
   C.mine = function () {
     if (needAuth()) return;
@@ -414,8 +487,13 @@
       </div></main>${tabs('mine')}</div>`);
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
       const undo = S.deleteSub(b.dataset.del);
+      if (!undo) { U.toast(T.noDelete); C.mine(); return; }
       C.mine();
-      if (undo) U.toast(T.deleted, { label: T.undo, fn: () => { undo(); if (location.hash === '#/c/mine') C.mine(); } });
+      U.toast(T.deleted, { label: T.undo, fn: () => { undo(); if (location.hash === '#/c/mine') C.mine(); } });
+    }));
+    $$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+      if (S.verifyFix(b.dataset.ver)) U.toast(T.verifiedToast);
+      const y = window.scrollY; C.mine(); window.scrollTo(0, y);
     }));
   };
 
