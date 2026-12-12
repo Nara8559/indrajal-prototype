@@ -1,12 +1,12 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* All on-screen text (Khmer only, phase 1).
    A native Khmer speaker can correct wording here in one place.
    Functions receive numbers already converted to Khmer digits. */
 window.T = {
-  brand: 'Indrajal',
+  brand: 'GoodRoads4All',
   owner: 'Morn Tithsinara',
   team: ['Morn Tithsinara', 'Sok Sothearith', 'Sok Steven'],
-  copyright: 'បង្កើតដោយក្រុម Indrajal៖ Morn Tithsinara, Sok Sothearith និង Sok Steven · © ២០២៦ រក្សាសិទ្ធិគ្រប់យ៉ាង។ ហាមប្រើប្រាស់ ចម្លង ឬកែប្រែ ដោយគ្មានការអនុញ្ញាត។',
+  copyright: 'បង្កើតដោយក្រុម GoodRoads4All (GR4ALL)៖ Morn Tithsinara, Sok Sothearith និង Sok Steven · © ២០២៦ រក្សាសិទ្ធិគ្រប់យ៉ាង។ ហាមប្រើប្រាស់ ចម្លង ឬកែប្រែ ដោយគ្មានការអនុញ្ញាត។',
   motto: 'ស្រួលប្រើ ស្រួលមើល',
   city: 'រាជធានីភ្នំពេញ',
   demoBadge: 'របៀបបង្ហាញ',
@@ -89,7 +89,7 @@ window.T = {
   /* Terms */
   termsTitle: 'លក្ខខណ្ឌប្រើប្រាស់ និងឯកជនភាព',
   terms: [
-    'Indrajal ជាកម្មវិធីសម្រាប់ប្រជាពលរដ្ឋរាយការណ៍គ្រលុកលើផ្លូវ ក្នុងរាជធានីភ្នំពេញ។',
+    'GoodRoads4All (GR4ALL) ជាកម្មវិធីសម្រាប់ប្រជាពលរដ្ឋរាយការណ៍គ្រលុកលើផ្លូវ ក្នុងរាជធានីភ្នំពេញ។',
     'យើងប្រមូល៖ លេខទូរស័ព្ទ រូបថតគ្រលុក ទីតាំង និងកាលបរិច្ឆេទ។ យើងមិនប្រមូលឈ្មោះ ឬលេខអត្តសញ្ញាណប័ណ្ណទេ។',
     'រូបថត និងទីតាំងគ្រលុក បង្ហាញលើផែនទីសាធារណៈ។ លេខទូរស័ព្ទរបស់អ្នក មិនបង្ហាញជាសាធារណៈទេ។',
     'ទិន្នន័យចែករំលែកតែជាមួយអាជ្ញាធរ និងក្រុមហ៊ុនដែលទទួលខុសត្រូវលើការជួសជុលផ្លូវប៉ុណ្ណោះ។',
@@ -225,7 +225,7 @@ window.T = {
     admin: ['អ្នកគ្រប់គ្រងប្រព័ន្ធ', 'ការពារប្រព័ន្ធពីរបាយការណ៍មិនពិត និងគ្រប់គ្រងគណនី']
   },
   roleAvatar: { official: 'ម', admin: 'គ' },
-  opAdminName: 'ក្រុមបច្ចេកទេស Indrajal',
+  opAdminName: 'ក្រុមបច្ចេកទេស GR4ALL',
   permBtn: 'សិទ្ធិតាមតួនាទី',
   permTitle: 'តួនាទីទាំង ៣ និងសិទ្ធិរបស់តួនាទីនីមួយៗ',
   permCan: 'អាចធ្វើបាន',
@@ -346,6 +346,16 @@ window.T = {
   fixNeedPhoto: 'សូមបន្ថែមរូបក្រោយជួសជុល',
   afterNotSaved: 'ឧបករណ៍ពេញ។ ស្ថានភាពបានផ្លាស់ប្ដូរ ប៉ុន្តែរូបក្រោយជួសជុលរក្សាទុកបានតែបណ្ដោះអាសន្ន។',
   otherRoads: 'ផ្លូវផ្សេងៗ',
+  /* Live weather: MEF DataEF public API (realtime-api/weather) */
+  wxTitle: 'អាកាសធាតុភ្នំពេញឥឡូវនេះ',
+  wxPlace: 'ភ្នំពេញ',
+  wxCond: { sun: 'ថ្ងៃភ្លឺ', clear: 'មេឃស្រឡះ', pcloud: 'មានពពកខ្លះ', cloud: 'មានពពក', fog: 'អ័ព្ទ', patchy: 'មានភ្លៀងខ្លះនៅជិត', light: 'ភ្លៀងតិចៗ', mod: 'ភ្លៀងល្មម', heavy: 'ភ្លៀងខ្លាំង', thunder: 'មានផ្គររន្ទះ' },
+  wxRain: 'មានភ្លៀង៖ គ្រលុកអាចលិចក្រោមទឹក មើលមិនឃើញ។ សូមបើកបរយឺតៗ ហើយកុំថតរូបពេលកំពុងបើកបរ។',
+  wxDry: 'មិនមានភ្លៀងទេ។ ពេលភ្លៀង កម្មវិធីនឹងព្រមានថា គ្រលុកអាចលិចក្រោមទឹក។',
+  wxRainOp: 'មានភ្លៀង៖ គ្រលុកអាចពិបាកមើលឃើញ ហើយធំឡើង។ គួរផ្សាយការជូនដំណឹងប្រុងប្រយ័ត្ន។',
+  wxRainMm: (mm) => `ទឹកភ្លៀង ${mm} មម`,
+  wxSrc: (t) => `ប្រភព៖ វិបផតថល DataEF របស់ក្រសួងសេដ្ឋកិច្ច និងហិរញ្ញវត្ថុ (WeatherAPI.com) · ធ្វើបច្ចុប្បន្នភាព ${t}`,
+
   /* CamDX Hackathon sandbox (MPWT data, synthetic) */
   camdxNote: 'ទិន្នន័យសាកល្បង (synthetic) ពី CamDX Hackathon sandbox ថ្ងៃទី ២ ធ្នូ ២០២៦ មិនមែនទិន្នន័យពិតរបស់ក្រសួងទេ។',
   alertsBtn: (n) => `ការជូនដំណឹងផ្លូវ ${n}`,

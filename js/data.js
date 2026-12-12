@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Demo data: Phnom Penh roads (centrelines from OpenStreetMap, simplified) and sample pothole reports.
    No backend: this is copied into the browser's storage on first visit. */
 (function () {

@@ -1,6 +1,6 @@
-# Indrajal · ស្រួលប្រើ ស្រួលមើល
+# GoodRoads4All (GR4ALL) · ស្រួលប្រើ ស្រួលមើល
 
-Made by **Morn Tithsinara** with team members **Sok Sothearith** and **Sok Steven** (team Indrajal). © 2026, all rights reserved. Not to be used, copied or modified without permission (see [LICENSE](LICENSE)).
+Made by **Morn Tithsinara** with team members **Sok Sothearith** and **Sok Steven** (team GoodRoads4All (GR4ALL)). © 2026, all rights reserved. Not to be used, copied or modified without permission (see [LICENSE](LICENSE)).
 
 A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh report potholes from their phone, and the city sees which roads to fix first.
 
@@ -37,6 +37,10 @@ Ranking score (panel proposal, 11 Dec 2026): **RR = (w1·R + w2·S + w3·C + w4�
 - R = reporters ÷ 50 (max 1) · S = share of potholes bigger than a tyre · C = road type ÷ 3 (boulevard 1) · P = khan population ÷ 300,000
 - Khan population: MEF Open Data Portal, "Population by Commune in 2019" (all 14 khan totals equal the sum of their sangkats). Khan of a pothole: the OpenStreetMap khan outline that contains it (© OpenStreetMap contributors, simplified to about 20 m), in `js/khans.js`. (MEF's own district-boundary page did not load on 12 Dec 2026.)
 - Weights are a proposal (0.4 / 0.3 / 0.2 / 0.1) until the team decides. An admin can change them in the formula sheet (saved on that device and logged).
+
+## Live weather (MEF DataEF)
+
+The map and the official dashboard show the current Phnom Penh weather from the MEF DataEF public API (`https://data.mef.gov.kh/api/v1/realtime-api/weather`, no key, data from WeatherAPI.com). When it rains, citizens are warned that potholes may be hidden under water, and officials are advised to send a caution alert (input for AI ②). If the API does not answer within 6 seconds, the weather is simply not shown.
 
 ## CamDX Hackathon sandbox data
 

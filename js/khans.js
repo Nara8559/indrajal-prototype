@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Phnom Penh khans for the ranking score. Source: MEF Open Data Portal (data.mef.gov.kh):
    khan codes and names: "Cambodia District List 2025"; population: "Population by Commune in 2019";
    khan outlines: OpenStreetMap (© OpenStreetMap contributors, ODbL), simplified to about 20 m.

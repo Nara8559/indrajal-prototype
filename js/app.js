@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Router, landing page and start-up. Hash routes work on GitHub Pages without server config. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;

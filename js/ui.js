@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Shared UI helpers: Khmer numbers/dates, icons, toast, bottom sheet, maps, photos. */
 (function () {
   const IJ = window.IJ;
@@ -161,6 +161,28 @@
     return cv.toDataURL('image/jpeg', 0.72);
   }
 
+  /* Live Phnom Penh weather (MEF DataEF public API, no key). One request per page load; null if slow or offline. */
+  const WX_URL = 'https://data.mef.gov.kh/api/v1/realtime-api/weather';
+  const WXK = { 1000: 'sun', 1003: 'pcloud', 1006: 'cloud', 1009: 'cloud', 1030: 'fog', 1135: 'fog', 1147: 'fog', 1063: 'patchy', 1150: 'light', 1153: 'light', 1180: 'light', 1183: 'light', 1240: 'light', 1186: 'mod', 1189: 'mod', 1243: 'mod', 1192: 'heavy', 1195: 'heavy', 1246: 'heavy', 1087: 'thunder', 1273: 'thunder', 1276: 'thunder' };
+  const RAIN = ['patchy', 'light', 'mod', 'heavy', 'thunder'];
+  let wxP = null;
+  function weather() {
+    if (!wxP) {
+      wxP = Promise.race([
+        fetch(WX_URL).then((r) => (r.ok ? r.json() : null)).then((j) => {
+          const d = j && j.data && j.data.find((x) => /phnom penh/i.test(x.name));
+          if (!d) return null;
+          let kind = WXK[d.condition && d.condition.code] || null;
+          if (kind === 'sun' && !d.is_day) kind = 'clear';
+          return { temp: d.temp_c, kind, text: (d.condition && d.condition.text) || '', rain: RAIN.includes(kind) || d.precip_mm > 0.2, mm: d.precip_mm, updated: d.last_updated };
+        }),
+        new Promise((r) => setTimeout(() => r(null), 6000))
+      ]).catch(() => null);
+    }
+    return wxP;
+  }
+  const wxLabel = (w) => (w.kind && T.wxCond[w.kind]) || w.text;
+
   /* Size illustration on the cards: the pothole next to a motorbike tyre (1 = smaller, 2 = bigger) */
   function sevArt(sev) {
     const r = sev === 2 ? [21, 11] : [8, 4.5];
@@ -208,5 +230,5 @@
   const chip = (cls, txt) => `<span class="chip ${cls}">${esc(txt)}</span>`;
   const sevChip = (s) => chip('chip-s' + s, sevName(s));
 
-  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, readGps, sevArt, sevName, chip, sevChip };
+  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, readGps, weather, wxLabel, sevArt, sevName, chip, sevChip };
 })();

@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Local data layer. No backend: everything lives in this browser's localStorage.
    Clusters = potholes on the map (one per spot, with a reporter count).
    Subs     = submissions made on this device, linked to a cluster and to the phone number that made them. */

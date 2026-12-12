@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Citizen (user) side: login with phone + OTP, consent, map, report, sent, my reports, account. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;
@@ -198,7 +198,7 @@
       <main class="c-body c-body--map">
         <div id="map" class="map" role="application" aria-label="${esc(T.mapLabel)}"></div>
         <div class="legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.legendFixed)}</span></div>
-        ${activeAlerts().length ? `<button type="button" class="alert-pill" id="alerts">${icon('warning')}${esc(T.alertsBtn(kh(activeAlerts().length)))}</button>` : ''}
+        <div class="map-pills">${activeAlerts().length ? `<button type="button" class="alert-pill" id="alerts">${icon('warning')}${esc(T.alertsBtn(kh(activeAlerts().length)))}</button>` : ''}<button type="button" class="wx-pill" id="wx" hidden></button></div>
         <div class="map-hint" id="zh" hidden>${esc(T.zoomHint)}</div>
         <button class="fab-locate" id="loc" type="button" aria-label="${esc(T.locateMe)}">${icon('locate')}</button>
         <div class="report-dock">
@@ -231,6 +231,18 @@
     });
     $('#rep').addEventListener('click', () => startReport(false));
     if ($('#alerts')) $('#alerts').addEventListener('click', alertsSheet);
+    U.weather().then((w) => {
+      const b = $('#wx');
+      if (!w || !b) return;
+      b.hidden = false;
+      b.classList.toggle('rain', w.rain);
+      b.innerHTML = `${icon(w.rain ? 'warning' : 'info')}${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}`;
+      b.onclick = () => U.sheet(`<h2>${esc(T.wxTitle)}</h2>
+        <p class="wx-big">${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}${w.mm ? ' · ' + esc(T.wxRainMm(kh(w.mm))) : ''}</p>
+        <p class="note ${w.rain ? '' : 'blue'}">${icon(w.rain ? 'warning' : 'info')}<span>${esc(w.rain ? T.wxRain : T.wxDry)}</span></p>
+        <p class="field-hint">${esc(T.wxSrc(kh(String(w.updated).slice(11, 16))))}</p>
+        <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.wxTitle });
+    });
     $('#gal').addEventListener('click', () => {
       if (!demo) return startGallery();
       // Presenter mode: show both photo-location cases without needing a real photo

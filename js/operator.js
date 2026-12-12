@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Operator (authority) side: sign in, dashboard with ranked roads + heatmap, road detail with status updates. */
 (function () {
   const IJ = window.IJ, U = IJ.ui, S = IJ.store;
@@ -172,7 +172,7 @@
     const csv = '﻿' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'indrajal-reports.csv';
+    a.href = url; a.download = 'gr4all-reports.csv';
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 800);
     U.toast(T.opExported);
@@ -196,7 +196,7 @@
       latitude: +c.lat.toFixed(5), longitude: +c.lng.toFixed(5), reported_at: iso(c.createdAt),
       severity: c.sev === 2 ? 'HIGH' : 'MEDIUM', report_count: c.count,
       status: c.hidden ? 'REJECTED' : { new: 'REPORTED', seen: 'VERIFIED', fixed: 'RESOLVED' }[c.status],
-      source_owner_id: 'INDRAJAL'
+      source_owner_id: 'GR4ALL'
     };
   }
   function mpwtSheet(c) {
@@ -253,7 +253,7 @@
 
     mount(`<div class="op">${top()}
       <main class="op-main">
-        <div class="op-head"><div><h1>${esc(T.opDashTitle)}</h1><p>${esc(T.opDashSub(U.fmtDate(Date.now()) + ' ' + U.fmtTime(Date.now())))}</p></div>
+        <div class="op-head"><div><h1>${esc(T.opDashTitle)}</h1><p>${esc(T.opDashSub(U.fmtDate(Date.now()) + ' ' + U.fmtTime(Date.now())))}</p><p class="wx-op" id="wxOp" hidden></p></div>
           <div class="op-actions"><button class="btn btn-outline btn-sm" id="perm" type="button">${icon('shield')}${esc(T.permBtn)}</button><button class="btn btn-outline btn-sm" id="fx" type="button">${icon('info')}${esc(T.formulaBtn)}</button><button class="btn btn-dark btn-sm" id="csv" type="button">${icon('download')}${esc(T.opExport)}</button></div></div>
         <section class="kpis">
           ${kpi('var(--ink)', T.kpiTotal, reports, T.kpiTotalSub(kh(all.length)))}
@@ -281,6 +281,13 @@
         <p class="copy">${esc(T.copyright)}</p>
       </main></div>`);
     bindTop();
+    U.weather().then((w) => {
+      const el = $('#wxOp');
+      if (!w || !el) return;
+      el.hidden = false;
+      el.classList.toggle('rain', w.rain);
+      el.innerHTML = `${icon(w.rain ? 'warning' : 'info')}<span>${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}${w.rain ? ' · ' + esc(T.wxRainOp) : ''} <small>(MEF DataEF)</small></span>`;
+    });
     $('#fx').addEventListener('click', formulaSheet);
     $('#fx2').addEventListener('click', formulaSheet);
     $('#perm').addEventListener('click', permSheet);

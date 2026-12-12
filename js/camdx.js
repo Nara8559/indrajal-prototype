@@ -1,4 +1,4 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
 /* Snapshot of the CamDX Hackathon sandbox (MPWT incidents, public alerts, roads). Synthetic data.
    Made by tools/fetch_camdx.py. No token is stored here. */
 window.IJ = window.IJ || {};

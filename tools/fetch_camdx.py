@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Indrajal. Made by Morn Tithsinara with Sok Sothearith and Sok Steven. (c) 2026 All rights reserved. Not to be used without permission.
+# GoodRoads4All (GR4ALL). Made by Morn Tithsinara with Sok Sothearith and Sok Steven. (c) 2026 All rights reserved. Not to be used without permission.
 """Saves a snapshot of the CamDX Hackathon sandbox data (MPWT) into js/camdx.js.
 
 The token is read from the CAMDX_TOKEN environment variable and is NEVER written to any file.
@@ -51,7 +51,7 @@ snap = {
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, '..', 'js', 'camdx.js')
 with open(out, 'w', encoding='utf-8', newline='\n') as f:
-    f.write('/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */\n')
+    f.write('/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */\n')
     f.write('/* Snapshot of the CamDX Hackathon sandbox (MPWT incidents, public alerts, roads). Synthetic data.\n')
     f.write('   Made by tools/fetch_camdx.py. No token is stored here. */\n')
     f.write('window.IJ = window.IJ || {};\nwindow.IJ.CAMDX = ' + json.dumps(snap, ensure_ascii=False) + ';\n')

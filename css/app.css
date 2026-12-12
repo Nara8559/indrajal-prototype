@@ -1,5 +1,5 @@
-/* Indrajal. Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
-/* Indrajal prototype. Design: asphalt ink + road-marking yellow, Khmer-first type. */
+/* GoodRoads4All (GR4ALL). Made by Morn Tithsinara. (c) 2026 All rights reserved. Not to be used without permission. */
+/* GR4ALL prototype. Design: asphalt ink + road-marking yellow, Khmer-first type. */
 :root {
   --ink: #16191D; --ink-2: #3A424A; --muted: #66707A; --faint: #98A1AA;
   --line: #E1E5E9; --line-2: #EEF1F3; --bg: #F3F4F6; --surface: #FFFFFF;
@@ -576,3 +576,14 @@ body.m-op { background: var(--bg); }
 .cx-stat li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-2); padding-bottom: 4px; }
 pre.json { background: #16191D; color: #E6EDF3; border-radius: 10px; padding: 12px; font-size: 12.5px; overflow-x: auto; margin: 0; }
 @media (max-width: 640px) { .cx-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Live weather (MEF DataEF) ---- */
+.map-pills { position: absolute; top: 46px; left: 10px; z-index: 500; display: grid; gap: 6px; justify-items: start; }
+.map-pills .alert-pill { position: static; }
+.wx-pill { display: inline-flex; gap: 6px; align-items: center; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, .95); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); cursor: pointer; }
+.wx-pill .i { width: 16px; height: 16px; color: var(--seen); }
+.wx-pill.rain { background: #E1ECF8; color: #1F5390; }
+.wx-big { font-size: 20px; font-weight: 700; margin: 0; }
+.wx-op { display: flex; gap: 6px; align-items: center; margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.wx-op .i { width: 16px; height: 16px; color: var(--seen); flex: none; }
+.wx-op.rain { color: #1F5390; font-weight: 600; }
