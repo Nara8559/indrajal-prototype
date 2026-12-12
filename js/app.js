@@ -48,7 +48,7 @@
       <div class="land-in">
         <section class="land-cards">
           <article class="entry"><span class="entry-ic">${icon('phone')}</span><h2>${esc(T.landCitTitle)}</h2><p>${esc(T.landCitText)}</p>
-            <a class="btn btn-primary btn-lg" href="${st === 'ok' ? '#/c' : '#/c/login'}">${icon('camera')}${esc(T.landCitBtn)}</a></article>
+            <a class="btn btn-primary btn-lg" href="${st === 'ok' ? '#/c' : '#/c/login'}">${icon('camera')}${esc(T.landCitBtn)}</a><a class="btn-link" href="#/c/dash">${esc(T.landDash)}</a></article>
           <article class="entry entry--op"><span class="entry-ic">${icon('chart')}</span><h2>${esc(T.landOpTitle)}</h2><p>${esc(T.landOpText)}</p>
             <a class="btn btn-dark btn-lg" href="${S.opLoggedIn() ? '#/op' : '#/op/login'}">${icon('city')}${esc(T.landOpBtn)}</a></article>
         </section>
@@ -70,6 +70,7 @@
     [/^#\/c\/rate$/, () => IJ.c.rate()],
     [/^#\/c\/sent$/, () => IJ.c.sent()],
     [/^#\/c\/mine$/, () => IJ.c.mine()],
+    [/^#\/c\/dash$/, () => IJ.c.dash()],
     [/^#\/c\/account$/, () => IJ.c.account()],
     [/^#\/op\/?$/, () => IJ.op.dash()],
     [/^#\/op\/login$/, () => IJ.op.login()],

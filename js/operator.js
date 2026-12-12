@@ -195,7 +195,7 @@
       incident_type: 'POTHOLE', road_id: rd ? rd.road_id : null, area_id: null,
       latitude: +c.lat.toFixed(5), longitude: +c.lng.toFixed(5), reported_at: iso(c.createdAt),
       severity: c.sev === 2 ? 'HIGH' : 'MEDIUM', report_count: c.count,
-      status: c.hidden ? 'REJECTED' : { new: 'REPORTED', seen: 'VERIFIED', fixed: 'RESOLVED' }[c.status],
+      status: c.hidden ? 'REJECTED' : { new: 'REPORTED', seen: 'VERIFIED', prog: 'IN_PROGRESS', fixed: 'RESOLVED' }[c.status],
       source_owner_id: 'GR4ALL'
     };
   }
@@ -226,7 +226,7 @@
     if (need()) return;
     const all = S.clusters();
     const stats = S.roadStats();
-    const n = { new: 0, seen: 0, fixed: 0 };
+    const n = { new: 0, seen: 0, prog: 0, fixed: 0 };
     let reports = 0, danger = 0;
     all.forEach((c) => { n[c.status] += 1; reports += c.count; if (c.status !== 'fixed' && c.sev === 2) danger += 1; });
     const f = O.state.filter;
@@ -235,7 +235,7 @@
     if (f === 'fixed') rows = rows.slice().sort((a, b) => b.n.fixed - a.n.fixed);
     const visible = f === 'all' ? all : all.filter((c) => c.status === f);
     const roadCounts = { all: stats.length };
-    ['new', 'seen', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.n[k] > 0).length; });
+    ['new', 'seen', 'prog', 'fixed'].forEach((k) => { roadCounts[k] = stats.filter((s) => s.n[k] > 0).length; });
 
     const rowHtml = (s, i) => {
       const tot = s.sevMix[1] + s.sevMix[2] || 1;
@@ -258,14 +258,14 @@
         <section class="kpis">
           ${kpi('var(--ink)', T.kpiTotal, reports, T.kpiTotalSub(kh(all.length)))}
           ${kpi('var(--brand)', T.kpiNew, n.new, T.kpiUnit)}
-          ${kpi('var(--seen)', T.kpiSeen, n.seen, T.kpiUnit)}
+          ${kpi('var(--seen)', T.kpiSeen, n.seen + n.prog, T.kpiUnit)}
           ${kpi('var(--fixed)', T.kpiFixed, n.fixed, T.kpiUnit)}
           ${kpi('var(--s3)', T.kpiDanger, danger, T.kpiUnit)}
         </section>
         <section class="op-grid">
           <div class="card">
             <div class="card-h"><div><h2>${esc(T.rankTitle)}</h2><p>${esc(T.rankSub)} · <button type="button" class="btn-link btn-inline" id="fx2">${esc(T.formulaLink)}</button></p></div></div>
-            <div class="filters" role="group">${filt('all', T.filterAll)}${filt('new', T.opStatus.new)}${filt('seen', T.opStatus.seen)}${filt('fixed', T.opStatus.fixed)}</div>
+            <div class="filters" role="group">${filt('all', T.filterAll)}${filt('new', T.opStatus.new)}${filt('seen', T.opStatus.seen)}${filt('prog', T.opStatus.prog)}${filt('fixed', T.opStatus.fixed)}</div>
             ${rows.length ? `<ol class="road-list">${rows.map(rowHtml).join('')}</ol>` : `<p class="field-hint" style="padding:16px">${esc(T.emptyFilter)}</p>`}
           </div>
           <div class="card mapcard">
@@ -321,7 +321,7 @@
     if (idx < 0) return location.replace('#/op');
     const st = stats[idx];
     const r = st.road;
-    const order = { new: 0, seen: 1, fixed: 2 };
+    const order = { new: 0, seen: 1, prog: 2, fixed: 3 };
     const list = st.clusters.slice().sort((a, b) => order[a.status] - order[b.status] || (b.count * b.sev) - (a.count * a.sev));
     const w = S.weights();
     const khanNames = st.khans.map((k) => (S.khan(k) || {}).name).filter(Boolean);
@@ -341,7 +341,8 @@
           + `<button type="button" class="btn btn-outline btn-sm" data-act="hide" data-id="${esc(c.id)}">${icon('close')}${esc(T.hideBtn)}</button>`;
       } else {
         if (c.status === 'new') actions = `<button type="button" class="btn btn-blue btn-sm" data-act="seen" data-id="${esc(c.id)}">${icon('eye')}${esc(T.markSeen)}</button>`;
-        if (c.status === 'seen') actions = `<button type="button" class="btn btn-green btn-sm" data-act="fix" data-id="${esc(c.id)}">${icon('check')}${esc(T.markFixed)}</button>`;
+        if (c.status === 'seen') actions = `<button type="button" class="btn btn-amber btn-sm" data-act="prog" data-id="${esc(c.id)}">${icon('refresh')}${esc(T.markProg)}</button>`;
+        if (c.status === 'seen' || c.status === 'prog') actions += `<button type="button" class="btn btn-green btn-sm" data-act="fix" data-id="${esc(c.id)}">${icon('check')}${esc(T.markFixed)}</button>`;
         if (c.status === 'fixed') actions = `<span class="field-hint">${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span><button type="button" class="btn-link" data-act="reopen" data-id="${esc(c.id)}">${esc(T.reopen)}</button>`;
       }
       const media = c.status === 'fixed' && c.after
@@ -349,9 +350,10 @@
         : '';
       return `<li class="ph-item" id="p-${esc(c.id)}">
         <div class="ph-item-top"><img src="${esc(photo)}" alt="" loading="lazy" data-zoom="${esc(photo)}">
-          <div><div class="chips">${U.sevChip(c.sev)}${statusChip(c.status)}</div>
+          <div><div class="chips">${U.chip('chip-kind', T.kinds[c.kind || 1])}${U.sevChip(c.sev)}${statusChip(c.status)}</div>
             <b>${esc(T.reportersN(kh(c.count)))}</b>
-            <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}${S.khan(c.khan) ? ' · ' + esc(T.khanLabel(S.khan(c.khan).name)) : ''}</small>
+            <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}${S.khan(c.khan) ? ' · ' + esc(T.khanLabel(S.khan(c.khan).name)) : ''}${c.takenAt && U.fmtDate(c.takenAt) !== U.fmtDate(c.createdAt) ? ' · ' + esc(T.takenOn(U.fmtDate(c.takenAt))) : ''}</small>
+            <small class="auth-line">${icon('city')}${esc(T.respBy(T.authFull(c.auth, (S.khan(c.khan) || {}).name)))}</small>
             ${c.status === 'fixed' && c.verifiedN ? `<small class="ver">${icon('shield')}${esc(T.verifiedN(kh(c.verifiedN)))}</small>` : ''}</div></div>
         ${(c.notes || []).length ? `<div class="notes"><b>${esc(T.notesTitle)}</b>${c.notes.map((n) => `<p>«${esc(n.text)}»<small>${esc(U.fmtDate(n.at))}</small></p>`).join('')}</div>` : ''}
         ${media}<div class="ph-actions">${actions}<button type="button" class="btn-link" data-act="mpwt" data-id="${esc(c.id)}">${esc(T.mpwtBtn)}</button></div></li>`;
@@ -365,6 +367,7 @@
         <section class="road-stats">
           ${stat('var(--brand)', T.opStatus.new, kh(st.n.new))}
           ${stat('var(--seen)', T.opStatus.seen, kh(st.n.seen))}
+          ${stat('var(--prog)', T.opStatus.prog, kh(st.n.prog))}
           ${stat('var(--fixed)', T.opStatus.fixed, kh(st.n.fixed))}
           ${stat('var(--ink)', T.statReporters, kh(reporters))}
           ${stat('var(--s3)', T.statOldest, esc(T.daysN(kh(oldest))))}
@@ -403,6 +406,7 @@
     $$('[data-act]').forEach((b) => b.addEventListener('click', () => {
       const cid = b.dataset.id;
       if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); rerender(() => O.road(id)); }
+      if (b.dataset.act === 'prog') { S.setStatus(cid, 'prog'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'fix') fixSheet(cid, id);
       if (b.dataset.act === 'mpwt') { const c = S.cluster(cid); if (c) mpwtSheet(c); }

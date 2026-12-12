@@ -9,7 +9,23 @@
   function mount(html) {
     document.body.className = 'm-cit';
     app().innerHTML = html;
+    $$('[data-login]').forEach((b) => b.addEventListener('click', () => { S.logout(); location.hash = '#/c/login'; }));
   }
+  /* Round 4 helpers: defect type, road authority, photo date */
+  const kindChip = (c) => U.chip('chip-kind', T.kinds[(c && c.kind) || 1]);
+  const authLabel = (code, k) => T.authFull(code || 'PPCA', (S.khan(k) || {}).name);
+  const authLine = (c) => `<small class="auth-line">${icon('city')}${esc(T.respBy(authLabel(c.auth, c.khan)))}</small>`;
+  const nameOf = (c) => S.road(c.road).name || S.authAt(c).name || T.locOtherRoad;
+  const takenNote = (sub) => (sub.takenAt && U.fmtDate(sub.takenAt) !== U.fmtDate(sub.at) ? ' · ' + T.takenOn(U.fmtDate(sub.takenAt)) : '');
+  const anonNote = () => (S.isAnon() ? `<div class="anon-note"><p class="note blue">${icon('info')}<span>${esc(T.anonMine)}</span></p><button type="button" class="btn btn-outline btn-block" data-login>${icon('phone')}${esc(T.anonLogin)}</button></div>` : '');
+  const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const KIND_ART = {
+    1: '<path d="M3 10h15c4 14 24 14 28 0h15" stroke-width="4"/>',
+    2: '<path d="M3 22h15c4-14 24-14 28 0h15" stroke-width="4"/>',
+    3: '<path d="M3 16c5-8 9-8 14 0s9 8 14 0 9-8 14 0 9 8 14 0" stroke-width="4"/>',
+    4: '<path d="M3 12h58" stroke-width="4"/><ellipse cx="32" cy="22" rx="20" ry="6" fill="#2C6CB3" stroke="none" opacity=".7"/>'
+  };
+  const kindArt = (k) => `<svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">${KIND_ART[k]}</svg>`;
   function needAuth() {
     const st = S.citizenState();
     if (st === 'ok') return false;
@@ -17,7 +33,7 @@
     return true;
   }
   function tabs(on) {
-    const items = [['#/c', 'map', T.tabMap, 'map'], ['#/c/mine', 'list', T.tabMine, 'mine'], ['#/c/account', 'user', T.tabAccount, 'acc']];
+    const items = [['#/c', 'map', T.tabMap, 'map'], ['#/c/mine', 'list', T.tabMine, 'mine'], ['#/c/dash', 'chart', T.tabDash, 'dash'], ['#/c/account', 'user', T.tabAccount, 'acc']];
     return `<nav class="c-tabs" aria-label="${esc(T.tabMap)}">${items.map(([h, i, l, k]) =>
       `<a href="${h}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}>${icon(i)}<span>${esc(l)}</span></a>`).join('')}</nav>`;
   }
@@ -57,10 +73,12 @@
           <p class="field-hint" id="phint">${esc(T.phoneHint)}</p>
           <p class="field-err" id="perr" role="alert" hidden>${esc(T.phoneError)}</p>
         </div>
+        <div class="anon-box"><button type="button" class="btn btn-outline btn-block" id="anon">${icon('user')}${esc(T.anonBtn)}</button><small class="field-hint">${esc(T.anonHint)}</small></div>
         <div class="sticky-foot"><button class="btn btn-primary btn-lg btn-block" id="go" type="submit" disabled>${esc(T.sendCode)}</button></div>
       </form></main></div>`);
     const inp = $('#phone'), go = $('#go'), err = $('#perr');
     const check = () => { const d = normPhone(inp.value); go.disabled = d.length < 9; if (phoneOk(d)) err.hidden = true; };
+    $('#anon').addEventListener('click', () => { S.startAnon(); location.replace('#/c/consent'); });
     inp.addEventListener('input', check);
     check();
     setTimeout(() => inp.focus(), 150);
@@ -182,12 +200,12 @@
       ? `<div class="ba"><figure><img src="${esc(S.photoOf(c))}" alt=""><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt=""><figcaption>${esc(T.after)}</figcaption></figure></div>`
       : `<div class="ph-photo"><img src="${esc(S.photoOf(c))}" alt=""></div>`;
     U.sheet(`${media}
-      <div class="ph-title"><h2>${esc(r.name || T.locOtherRoad)}</h2>${U.sevChip(c.sev)}${U.chip('chip-' + c.status, T.status[c.status])}</div>
+      <div class="ph-title"><h2>${esc(nameOf(c))}</h2>${U.sevChip(c.sev)}${U.chip('chip-' + c.status, T.status[c.status])}</div>
       <div class="ph-facts">
         <div>${icon('people')}<span>${esc(T.peopleReported(kh(c.count)))}</span></div>
         <div>${icon('clock')}<span>${esc(T.firstReported(U.fmtDate(c.createdAt)))}</span></div>
         ${c.fixedAt ? `<div>${icon('check')}<span>${esc(T.fixedOn(U.fmtDate(c.fixedAt)))}</span></div>` : ''}
-      </div>`, { label: r.name || T.locOtherRoad });
+      </div>`, { label: nameOf(c) });
   };
 
   C.home = function () {
@@ -221,6 +239,11 @@
     map.on('zoomend', zoomMode);
     zoomMode();
     let me = null;
+    // Keep the GPS button 12 px above the report dock, whatever its height (fonts, zoom, screen size)
+    const placeLoc = () => { const dk = $('.report-dock'), lb = $('#loc'); if (dk && lb) lb.style.bottom = (dk.offsetHeight + 14 + 12) + 'px'; };
+    placeLoc();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLoc);
+    if (window.ResizeObserver) new ResizeObserver(placeLoc).observe($('.report-dock'));
     $('#loc').addEventListener('click', () => {
       getLoc().then((p) => {
         if (!inCity(p)) { U.toast(T.noLocation); return; }
@@ -283,20 +306,20 @@
       if (!f) return;
       U.toast(T.photoProcessing);
       try {
-        const gps = gallery ? await U.readGps(f) : null; // read before shrinking: the canvas drops EXIF
+        const ex = gallery ? await U.readExif(f) : null; // read before shrinking: the canvas drops EXIF
         const data = await U.shrinkPhoto(f);
-        U.hideToast(); onPhoto(data, gps);
+        U.hideToast(); onPhoto(data, ex && ex.gps, ex && ex.date);
       } catch (e) { U.toast(T.photoError); }
     };
     inp.click();
   }
   /* Photo chosen from the phone: never assume the phone's current position. Ask (panel flow, 11 Dec 2026):
      photo has GPS -> ask to use it or pin;  no GPS -> ask to use current location or pin (20 m circle). */
-  function galleryDraft(photo, gps) {
-    IJ.draft = { photo, loc: null, locState: 'ask', onLoc: null, src: 'gallery', exif: gps && inCity(gps) ? gps : null };
+  function galleryDraft(photo, gps, date) {
+    IJ.draft = { photo, loc: null, locState: 'ask', onLoc: null, src: 'gallery', exif: gps && inCity(gps) ? gps : null, taken: date && date <= todayISO() ? date : null };
     location.hash = '#/c/rate';
   }
-  function startGallery() { pickPhoto((data, gps) => galleryDraft(data, gps), true); }
+  function startGallery() { pickPhoto((data, gps, date) => galleryDraft(data, gps, date), true); }
   function startReport(sample) {
     const d = (IJ.draft = { photo: null, loc: null, locState: 'pending', onLoc: null, src: 'camera' });
     getLoc().then((p) => {
@@ -327,8 +350,11 @@
           <div class="rate-map"><div id="rmap" class="map" role="application" aria-label="${esc(T.locTapHint)}"></div></div>
         </div>
         <div class="loc-line" id="ll" aria-live="polite"></div>
+        <div class="q"><h2>${esc(T.kindQ)}</h2></div>
+        <div class="kind-list" id="kl" role="radiogroup" aria-label="${esc(T.kindQ)}">${[1, 2, 3, 4].map((k) => `<button type="button" class="kind-card${d.kind === k ? ' picked' : ''}" data-kind="${k}" role="radio" aria-checked="${d.kind === k}">${kindArt(k)}<b>${esc(T.kinds[k])}</b></button>`).join('')}</div>
         <div class="q"><h2>${esc(T.q)}</h2><p>${esc(T.qHint)}</p></div>
         <div class="sev-list" id="sl" role="radiogroup" aria-label="${esc(T.q)}">${[1, 2].map((s) => `<button type="button" class="sev-card s${s}" data-sev="${s}" role="radio" aria-checked="false">${U.sevArt(s)}<span><b>${esc(T.sev[s][0])}</b><small>${esc(T.sev[s][1])}</small></span><i class="bar"></i></button>`).join('')}</div>
+        ${d.src === 'gallery' ? `<label class="field" for="tk"><span>${esc(T.takenQ)}</span><input class="text-field" type="date" id="tk" max="${todayISO()}" value="${esc(d.taken || '')}"><small class="field-hint">${esc(d.taken ? T.takenFromPhoto : T.takenHint)}</small></label>` : `<p class="auto-date">${icon('clock')}<span>${esc(T.autoDate(U.fmtDate(Date.now()) + ' ' + U.fmtTime(Date.now())))}</span></p>`}
         <label class="field cmt" for="cmt"><span>${esc(T.commentLabel)}</span><textarea class="text-field" id="cmt" rows="2" maxlength="200" placeholder="${esc(T.commentPh)}"></textarea><small class="field-hint">${icon('shield')}${esc(T.commentNote)}</small></label>
         <button type="button" class="btn btn-primary btn-xl" id="send" disabled>${icon('send')}<span>${esc(T.sendBtn)}</span></button>
         <p class="safety">${icon('warning')}<span>${esc(T.safety)}</span></p>
@@ -361,6 +387,7 @@
       if (!ll) return;
       const ready = !!d.loc && !['ask', 'pinning', 'pending'].includes(d.locState);
       $('#sl').classList.toggle('locked', !ready);
+      $('#kl').classList.toggle('locked', !ready);
       syncSend();
       if (d.locState === 'ask') {
         // Always ask the citizen, whether or not the photo has GPS
@@ -392,10 +419,10 @@
         if (!big) { big = true; $('#rt').classList.add('big'); setTimeout(() => map.invalidateSize(), 60); }
         return;
       }
-      const r = S.roadAt(d.loc);
+      const r = S.roadAt(d.loc), au = S.authAt(d.loc);
       const sub = d.locState === 'manual' ? T.placedByHand : d.locState === 'photo' ? T.fromPhoto : T.accuracy(kh(Math.round(d.loc.acc || 25)));
       ll.className = 'loc-line';
-      ll.innerHTML = `${icon('pin')}<div><b>${esc(r ? r.name : T.locOtherRoad)}</b><small>${esc(sub)}</small></div><button type="button" class="btn-link" id="fix">${esc(big ? T.locDone : T.locWrong)}</button>`;
+      ll.innerHTML = `${icon('pin')}<div><b>${esc(au.name || (r ? r.name : T.locOtherRoad))}</b><small>${esc(sub)}</small><small class="auth-line">${icon('city')}${esc(T.respBy(authLabel(au.code, au.khan)))}</small></div><button type="button" class="btn-link" id="fix">${esc(big ? T.locDone : T.locWrong)}</button>`;
       $('#fix').addEventListener('click', () => bigMap(!big));
     }
     function useGps() {
@@ -413,11 +440,16 @@
     if (d.locState === 'pending' || d.locState === 'ask') renderLoc(); else d.onLoc();
 
     $('#retake').addEventListener('click', () => {
-      if (d.src === 'gallery') return pickPhoto((data, gps) => { galleryDraft(data, gps); U.cleanup(); C.rate(); }, true);
+      if (d.src === 'gallery') return pickPhoto((data, gps, date) => { galleryDraft(data, gps, date); U.cleanup(); C.rate(); }, true);
       pickPhoto((data) => { d.photo = data; $('#ph').src = data; });
     });
     // Choose a size (required), add a comment (optional), then send
-    function syncSend() { const b = $('#send'); if (b) b.disabled = !d.sev; }
+    function syncSend() { const b = $('#send'); if (b) b.disabled = !d.sev || !d.kind; }
+    $$('.kind-card').forEach((b) => b.addEventListener('click', () => {
+      d.kind = +b.dataset.kind;
+      $$('.kind-card').forEach((x) => { const on = x === b; x.classList.toggle('picked', on); x.setAttribute('aria-checked', on); });
+      syncSend();
+    }));
     $$('.sev-card').forEach((b) => b.addEventListener('click', () => {
       d.sev = +b.dataset.sev;
       $$('.sev-card').forEach((x) => { const on = x === b; x.classList.toggle('picked', on); x.setAttribute('aria-checked', on); });
@@ -427,10 +459,14 @@
     $('#send').addEventListener('click', () => {
       if (sent) return;
       if (S.citizenState() !== 'ok') { IJ.draft = null; location.replace('#/c/login'); return; }
+      if (!d.kind) { U.toast(T.needKind); return; }
       if (!d.sev) { U.toast(T.needSize); return; }
+      const tk = $('#tk');
+      if (tk && !tk.value) { U.toast(T.needDate); tk.focus(); return; }
+      if (tk && tk.value > todayISO()) { U.toast(T.badDate); tk.focus(); return; }
       if (!d.loc || ['ask', 'pinning', 'pending'].includes(d.locState)) { U.toast(d.locState === 'pending' ? T.locating : T.needLoc); if (d.locState === 'fail' && !big) bigMap(true); return; }
       sent = true;
-      const res = S.addReport({ lat: d.loc.lat, lng: d.loc.lng, sev: d.sev, photo: d.photo, comment: $('#cmt').value });
+      const res = S.addReport({ lat: d.loc.lat, lng: d.loc.lng, sev: d.sev, kind: d.kind, takenAt: tk ? new Date(tk.value + 'T12:00:00').getTime() : Date.now(), photo: d.photo, comment: $('#cmt').value });
       if (!res.saved) U.toast(T.notSaved); else if (res.lostPhoto) U.toast(T.storageFull);
       IJ.lastSent = { clusterId: res.cluster.id, subId: res.sub.id };
       IJ.draft = null;
@@ -455,7 +491,7 @@
         <div class="tick">${icon('check')}</div>
         <h1>${esc(T.sentTitle)}</h1>
         ${others > 0 ? `<div class="sent-count">${icon('people')}<b>${kh(c.count)}</b></div><p class="sent-text">${esc(T.sentMany(kh(others)))}</p>` : `<p class="sent-text">${esc(T.sentFirst)}</p>`}
-        <div class="sent-card"><img src="${esc(sub.photo || S.photoOf(c))}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><div class="chips">${U.sevChip(sub.sev)}${U.chip('chip-new', T.status.new)}</div></div></div>
+        <div class="sent-card"><img src="${esc(sub.photo || S.photoOf(c))}" alt=""><div><b>${esc(nameOf(c))}</b><div class="chips">${kindChip(sub.kind ? sub : c)}${U.sevChip(sub.sev)}${U.chip('chip-new', T.status.new)}</div>${authLine(c)}</div></div>
         <p class="sent-next">${esc(T.sentNext)}</p>
         <div class="stack">
           <a class="btn btn-tg btn-lg" href="${esc(tg)}" target="_blank" rel="noopener">${icon('send')}${esc(T.shareTg)}</a>
@@ -468,21 +504,22 @@
   /* ---------------- My reports ---------------- */
   /* Timeline (panel, 11 Dec 2026): sent -> authority saw it -> fixed -> verified by the reporter (optional) */
   function track(sub, c) {
-    const on = c.status === 'fixed' && sub.verified ? 4 : { new: 1, seen: 2, fixed: 3 }[c.status];
+    const on = c.status === 'fixed' && sub.verified ? 5 : { new: 1, seen: 2, prog: 3, fixed: 4 }[c.status];
     const steps = [
       ['clock', T.status.new, sub.at],
       ['eye', T.status.seen, c.seenAt],
+      ['refresh', T.status.prog, c.progAt],
       ['check', T.status.fixed, c.fixedAt],
       ['shield', T.status.verified, sub.verified]
     ];
-    return `<ol class="track"><span class="fill" style="width:${((on - 1) / 3) * 75}%"></span>${steps.map(([ic, l, ts], i) =>
+    return `<ol class="track"><span class="fill" style="width:${((on - 1) / 4) * 80}%"></span>${steps.map(([ic, l, ts], i) =>
       `<li class="k${i + 1}${i < on ? ' on' : ''}"><span class="dot">${icon(ic)}</span>${esc(l)}${i < on && ts ? `<small>${U.fmtDate(ts)}</small>` : ''}</li>`).join('')}</ol>`;
   }
   /* Delete only while "sent"; afterwards say why it cannot be deleted */
   function footRight(sub) {
     return S.canDelete(sub)
       ? `<button type="button" class="del" data-del="${esc(sub.id)}">${icon('trash')}${esc(T.del)}</button>`
-      : `<span class="locked-note">${esc(T.noDelete)}</span>`;
+      : '';
   }
   function repCard(sub) {
     const c = S.cluster(sub.cluster);
@@ -491,14 +528,14 @@
     const photo = sub.photo || S.photoOf(c);
     if (c.hidden) {
       // Hidden by an admin: the reporter still sees the report and why it is not on the public map
-      return `<article class="rep-card"><div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-hidden', T.statusHidden)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>
-        <p class="note">${icon('info')}<span>${esc(T.hiddenWhy(T.hideReasons[c.hidden.reason] || c.hidden.reason))}</span></p>
+      return `<article class="rep-card"><div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(nameOf(c))}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)) + takenNote(sub))}</small>${authLine(c)}<div class="rep-chips">${kindChip(sub.kind ? sub : c)}${U.sevChip(sub.sev)}${U.chip('chip-hidden', T.statusHidden)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>
+        <p class="note red">${icon('warning')}<span>${esc(T.hiddenWhy(T.hideReasons[c.hidden.reason] || c.hidden.reason))}</span></p>
         <div class="rep-foot"><span></span>${footRight(sub)}</div></article>`;
     }
     const media = c.status === 'fixed' && c.after
       ? `<div class="ba"><figure><img src="${esc(photo)}" alt=""><figcaption>${esc(T.before)}</figcaption></figure><figure><img src="${esc(c.after)}" alt=""><figcaption>${esc(T.after)}</figcaption></figure></div>
-         <div><b style="font-size:17px">${esc(r.name || T.locOtherRoad)}</b><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-fixed', T.status.fixed)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div>`
-      : `<div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(r.name || T.locOtherRoad)}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)))}</small><div class="rep-chips">${U.sevChip(sub.sev)}${U.chip('chip-' + c.status, T.status[c.status])}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>`;
+         <div><b style="font-size:17px">${esc(nameOf(c))}</b><div class="rep-chips">${kindChip(sub.kind ? sub : c)}${U.sevChip(sub.sev)}${U.chip('chip-fixed', T.status.fixed)}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div>`
+      : `<div class="rep-row"><img src="${esc(photo)}" alt=""><div><b>${esc(nameOf(c))}</b><small>${esc(T.reportedOn(U.fmtDate(sub.at)) + takenNote(sub))}</small>${authLine(c)}<div class="rep-chips">${kindChip(sub.kind ? sub : c)}${U.sevChip(sub.sev)}${U.chip('chip-' + c.status, T.status[c.status])}${sub.sample ? U.chip('chip-sample', T.sampleTag) : ''}</div></div></div>`;
     const verify = c.status === 'fixed' && !sub.verified
       ? `<div class="verify"><button type="button" class="btn btn-green btn-block" data-ver="${esc(sub.id)}">${icon('shield')}${esc(T.verifyBtn)}</button><small>${esc(T.verifyHint)}</small></div>` : '';
     return `<article class="rep-card">${media}${track(sub, c)}${verify}
@@ -508,7 +545,7 @@
     if (needAuth()) return;
     const subs = S.mySubs().filter((s) => S.cluster(s.cluster));
     mount(`<div class="capp">${topTitle(T.mineTitle, null, demoChip())}
-      <main class="c-body"><div class="c-pad">
+      <main class="c-body"><div class="c-pad">${anonNote()}
         ${subs.length ? `<div class="page-head"><span>${esc(T.mineCount(kh(subs.length)))}</span><span>${esc(T.savedOnDevice)}</span></div>${subs.map(repCard).join('')}`
         : `<div class="empty"><div class="empty-art">${icon('camera')}</div><h3>${esc(T.mineEmptyTitle)}</h3><p>${esc(T.mineEmptyText)}</p>
              <a class="btn btn-primary btn-lg" href="#/c">${icon('camera')}${esc(T.reportBtn)}</a></div>`}
@@ -525,10 +562,69 @@
     }));
   };
 
+  /* ---------------- Dashboard (public): every report on the map, by status and by the authority that looks after the road.
+     Redrawn on every visit and whenever the reports change in another tab of this browser. ---------------- */
+  const ST_COL = { new: '#B42318', seen: '#2C6CB3', prog: '#B47A00', fixed: '#17945A' };
+  const AU_COL = { MPWT: '#2C6CB3', MRD: '#7A8590', PPCA: '#E08A1E' };
+  function donut(parts, total, label, size) {
+    const R = 50, L = 2 * Math.PI * R, live = parts.filter((p) => p.v > 0);
+    const ls = String(label).split('|'), y0 = ls.length > 1 ? 64 : 72;
+    let off = 0;
+    const segs = live.map((p) => {
+      const len = total ? (p.v / total) * L : 0;
+      const out = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="22" stroke-dasharray="${Math.max(0, len - (live.length > 1 ? 2 : 0)).toFixed(1)} ${L.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"/>`;
+      off += len; return out;
+    }).join('');
+    return `<svg viewBox="0 0 140 140" width="${size}" height="${size}" role="img" aria-label="${esc(ls.join(' ') + ' ' + total)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#E6EAEE" stroke-width="22"/>${segs}<text x="70" y="${y0}" text-anchor="middle" font-size="28" font-weight="700" fill="currentColor">${kh(total)}</text>${ls.map((t, i) => `<text x="70" y="${y0 + 20 + i * 14}" text-anchor="middle" font-size="12" fill="#5F6973">${esc(t)}</text>`).join('')}</svg>`;
+  }
+  C.dash = function () {
+    const prov = C.dashProv || 'pp';
+    const all = S.clusters();
+    const n = { new: 0, seen: 0, prog: 0, fixed: 0 };
+    all.forEach((c) => { n[c.status] = (n[c.status] || 0) + 1; });
+    const open = all.filter((c) => c.status !== 'fixed');
+    const au = { MPWT: 0, MRD: 0, PPCA: 0 }, byKhan = {};
+    open.forEach((c) => { const a = au[c.auth] != null ? c.auth : 'PPCA'; au[a] += 1; if (a === 'PPCA') byKhan[c.khan || '-'] = (byKhan[c.khan || '-'] || 0) + 1; });
+    const khRows = Object.entries(byKhan).sort((a, b) => b[1] - a[1]);
+    const ST = ['new', 'seen', 'prog', 'fixed'], AU = ['MPWT', 'MRD', 'PPCA'];
+    const body = prov !== 'pp' ? `<div class="empty"><div class="empty-art">${icon('chart')}</div><h3>${esc(T.dashNoData)}</h3></div>` : `
+        <section class="d-card"><div class="d-head"><b>${esc(T.dashAll)}</b><small>${esc(T.dashUpdated(U.fmtTime(Date.now())))}</small></div>
+          <div class="d-chart">${donut(ST.map((k) => ({ v: n[k], c: ST_COL[k] })), all.length, T.dashCases, 200)}</div>
+          <div class="d-grid">${ST.map((k) => `<div class="d-stat"><span><i style="background:${ST_COL[k]}"></i>${esc(T.status[k])}</span><b>${kh(n[k])}</b></div>`).join('')}</div></section>
+        <section class="d-card"><div class="d-head"><b>${esc(T.dashByAuth)}</b></div>
+          <div class="d-row">${donut(AU.map((k) => ({ v: au[k], c: AU_COL[k] })), open.length, T.dashOpen, 130)}
+            <ul class="d-legend">${AU.map((k) => `<li><i style="background:${AU_COL[k]}"></i><span>${esc(T.authShort[k])}</span><b>${kh(au[k])}</b></li>`).join('')}</ul></div>
+          ${khRows.length ? `<div class="d-khans"><small>${esc(T.dashKhans)}</small>${khRows.map(([k, v]) => `<div><span>${esc(S.khan(k) ? T.khanOffice(S.khan(k).name) : T.dashKhanUnknown)}</span><b>${kh(v)}</b></div>`).join('')}</div>` : ''}
+          <p class="field-hint">${esc(T.dashAuthSrc)}</p></section>`;
+    mount(`<div class="capp">${topTitle(T.dashTitle, null, demoChip())}
+      <main class="c-body"><div class="c-pad">
+        <label class="field" for="prov"><span>${esc(T.dashProv)}</span><select class="text-field" id="prov">${[['pp', T.provPP], ['kd', T.provKD], ['sr', T.provSR]].map(([v, l]) => `<option value="${v}"${v === prov ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        ${body}
+      </div></main>${tabs('dash')}</div>`);
+    $('#prov').addEventListener('change', (e) => { C.dashProv = e.target.value; C.dash(); });
+  };
+  window.addEventListener('storage', () => { if (location.hash === '#/c/dash') C.dash(); });
+
+  /* Account page when reporting without an account */
+  function anonAccount() {
+    mount(`<div class="capp">${topTitle(T.accTitle, null, demoChip())}
+      <main class="c-body"><div class="c-pad">
+        <div class="profile"><span class="avatar">${icon('user')}</span><div><b>${esc(T.anonName)}</b><small>${esc(T.anonHint)}</small></div></div>
+        ${anonNote()}
+        <nav class="menu">
+          <button type="button" id="terms">${icon('info')}<span>${esc(T.accTerms)}</span>${icon('chev', 'chev')}</button>
+          <a href="#/">${icon('home')}<span>${esc(T.accHome)}</span>${icon('chev', 'chev')}</a>
+        </nav>
+        <p class="copy">${esc(T.copyright)}</p>
+      </div></main>${tabs('acc')}</div>`);
+    $('#terms').addEventListener('click', C.termsSheet);
+  }
+
   /* ---------------- Account ---------------- */
   C.account = function () {
     if (needAuth()) return;
     const s = S.session();
+    if (s.anon) return anonAccount();
     const n = S.mySubs().filter((x) => S.cluster(x.cluster)).length;
     mount(`<div class="capp">${topTitle(T.accTitle, null, demoChip())}
       <main class="c-body"><div class="c-pad">

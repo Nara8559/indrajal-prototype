@@ -6,7 +6,7 @@
   const IJ = window.IJ;
   const V = 'ij1.';
   const K = { clusters: V + 'clusters', subs: V + 'subs', session: V + 'session', op: V + 'op', seeded: V + 'seeded', demo: V + 'demo', log: V + 'log', weights: V + 'weights' };
-  const SEED_V = 5; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
+  const SEED_V = 6; // bump whenever IJ.SEED / IJ.SEED_MINE change, so every browser gets the new example data
   /* Size changed on 11 Dec 2026 from 3 levels to 2 (smaller / bigger than a motorbike tyre).
      Old data: small and medium (palm, tyre-sized) -> 1, dangerous -> 2. Same rule for example data and kept reports. */
   const toSize = (v) => (v >= 3 ? 2 : 1);
@@ -74,13 +74,57 @@
     return null;
   }
   const khan = (code) => (IJ.KHANS && IJ.KHANS[code]) || null;
+  /* Which authority looks after the road at a point (team road-authority layer, Law on Roads 2014):
+     MPWT (national roads, expressways) or MRD (rural roads) when one is within 20 m; otherwise Phnom Penh Capital Hall,
+     through the office of the khan the point is in (khanAt, 14 khans). Also gives the nearest street name within 40 m. */
+  let authSegs = null;
+  function decodePoly(s) {
+    const pts = []; let i = 0, lat = 0, lng = 0;
+    while (i < s.length) {
+      for (let k = 0; k < 2; k++) {
+        let b, sh = 0, r = 0;
+        do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+        const d = r & 1 ? ~(r >> 1) : r >> 1;
+        if (k === 0) lat += d; else lng += d;
+      }
+      pts.push([lat / 1e5, lng / 1e5]);
+    }
+    return pts;
+  }
+  function authSegments() {
+    if (!authSegs && IJ.AUTH) {
+      authSegs = IJ.AUTH.segs.map(([a, n, b, p]) => {
+        const line = decodePoly(p);
+        let s = 90, w = 180, nn = -90, e = -180;
+        line.forEach(([y, x]) => { if (y < s) s = y; if (y > nn) nn = y; if (x < w) w = x; if (x > e) e = x; });
+        return { a, n, b, line, box: [s - 0.0005, w - 0.0005, nn + 0.0005, e + 0.0005] };
+      });
+    }
+    return authSegs || [];
+  }
+  function authAt(p) {
+    const A = IJ.AUTH;
+    let near = null, nd = Infinity, named = null, ndn = Infinity;
+    authSegments().forEach((g) => {
+      if (p.lat < g.box[0] || p.lat > g.box[2] || p.lng < g.box[1] || p.lng > g.box[3]) return;
+      for (let i = 0; i < g.line.length - 1; i++) {
+        const d = distToSeg(p, g.line[i], g.line[i + 1]);
+        if (g.a !== 2 && d < nd) { nd = d; near = g; }
+        if (g.n >= 0 && d < ndn) { ndn = d; named = g; }
+      }
+    });
+    const g = near && nd <= 20 && !(named && named.a === 2 && ndn < nd - 5) ? near : null;
+    const nameSeg = g && g.n >= 0 ? g : named && ndn <= 40 ? named : null;
+    const city = A ? A.basis.find((x) => x.indexOf('៥(៣)') >= 0) : null;
+    return { code: g ? A.auth[g.a] : 'PPCA', khan: khanAt(p), name: nameSeg ? A.names[nameSeg.n] : null, basis: g ? A.basis[g.b] : city };
+  }
 
   /* ---------- seed / demo ---------- */
   function seed(now) {
     now = now || Date.now();
     const clusters = IJ.SEED.map((s) => ({
       id: s.id, road: s.road, lat: s.lat, lng: s.lng, sev: toSize(s.sev), baseSev: toSize(s.sev), count: s.count, status: s.status,
-      khan: khanAt(s),
+      khan: khanAt(s), kind: s.kind || 1, auth: authAt(s).code, progAt: s.progDays != null ? now - s.progDays * DAY : null,
       createdAt: now - s.days * DAY - 3600000 * 3,
       seenAt: s.seenDays != null ? now - s.seenDays * DAY : null,
       fixedAt: s.fixedDays != null ? now - s.fixedDays * DAY : null,
@@ -94,6 +138,7 @@
     const log = [];
     clusters.forEach((c) => {
       if (c.seenAt) log.push({ at: c.seenAt, role: 'official', act: 'seen', cluster: c.id, road: c.road });
+      if (c.progAt) log.push({ at: c.progAt, role: 'official', act: 'prog', cluster: c.id, road: c.road });
       if (c.fixedAt) log.push({ at: c.fixedAt, role: 'official', act: 'fixed', cluster: c.id, road: c.road });
       if (c.hidden) log.push({ at: c.hidden.at, role: 'admin', act: 'hide', cluster: c.id, road: c.road, reason: c.hidden.reason });
     });
@@ -114,6 +159,7 @@
       keepC.forEach((c) => { c.sev = toSize(c.sev); c.khan = c.khan || khanAt(c); c.notes = c.notes || []; c.verifiedN = c.verifiedN || 0; });
       keepS.forEach((s) => { s.sev = toSize(s.sev); });
     }
+    if (v && v < 6) keepC.forEach((c) => { c.kind = c.kind || 1; c.auth = c.auth || authAt(c).code; });
     seed();
     if (keepC.length) saveClusters(allClusters().concat(keepC));
     if (keepS.length) saveSubs(keepS.concat(subs()));
@@ -153,7 +199,7 @@
   }
 
   /* Add a citizen report. Merges into an open pothole within MERGE_M metres. */
-  function addReport({ lat, lng, sev, photo, comment }) {
+  function addReport({ lat, lng, sev, photo, comment, kind, takenAt }) {
     comment = String(comment || '').trim().slice(0, 200);
     const all = allClusters();
     const p = { lat, lng };
@@ -173,14 +219,14 @@
       c.sev = Math.max(c.sev, sev);
     } else {
       const r = roadAt(p);
-      c = { id: uid('c'), road: r ? r.id : 'rother', khan: khanAt(p), lat, lng, sev, count: 1, status: 'new', createdAt: now, seenAt: null, fixedAt: null, photo: null, photoSub: subId, after: null, notes: [], verifiedN: 0 };
+      c = { id: uid('c'), road: r ? r.id : 'rother', khan: khanAt(p), lat, lng, sev, count: 1, kind: kind || 1, auth: authAt(p).code, takenAt: takenAt || now, status: 'new', createdAt: now, seenAt: null, fixedAt: null, photo: null, photoSub: subId, after: null, notes: [], verifiedN: 0 };
       all.push(c);
     }
     if (comment) { c.notes = (c.notes || []).concat({ at: now, text: comment, sub: subId }).slice(-5); }
     const okC = saveClusters(all);
     const list = subs();
     const s = session();
-    const sub = { id: subId, cluster: c.id, sev, at: now, photo: photo || null, phone: s ? s.phone : null, comment: comment || null };
+    const sub = { id: subId, cluster: c.id, sev, kind: kind || 1, at: now, takenAt: takenAt || now, photo: photo || null, phone: s && s.phone ? s.phone : null, anon: !!(s && s.anon), comment: comment || null };
     list.unshift(sub);
     let okS = saveSubs(list);
     let lostPhoto = false;
@@ -269,10 +315,11 @@
     const now = Date.now();
     c.status = status;
     if (status === 'new') {
-      c.seenAt = null; c.fixedAt = null; c.after = null; c.verifiedN = 0;
+      c.seenAt = null; c.progAt = null; c.fixedAt = null; c.after = null; c.verifiedN = 0;
       const l = subs(); l.forEach((s) => { if (s.cluster === c.id) delete s.verified; }); saveSubs(l);
     }
-    if (status === 'seen') { c.seenAt = c.seenAt || now; c.fixedAt = null; }
+    if (status === 'seen') { c.seenAt = c.seenAt || now; c.progAt = null; c.fixedAt = null; }
+    if (status === 'prog') { c.seenAt = c.seenAt || now; c.progAt = c.progAt || now; c.fixedAt = null; }
     if (status === 'fixed') { c.seenAt = c.seenAt || now; c.fixedAt = now; if (after) c.after = after; }
     const ok = saveClusters(all);
     addLog({ act: status, cluster: c.id, road: c.road });
@@ -330,7 +377,7 @@
     all.forEach((c) => {
       const r = road(c.road);
       const key = r.id;
-      if (!map[key]) map[key] = { road: r, clusters: [], openList: [], score: 0, open: 0, n: { new: 0, seen: 0, fixed: 0 }, reports: 0, sevMix: { 1: 0, 2: 0 }, oldest: null };
+      if (!map[key]) map[key] = { road: r, clusters: [], openList: [], score: 0, open: 0, n: { new: 0, seen: 0, prog: 0, fixed: 0 }, reports: 0, sevMix: { 1: 0, 2: 0 }, oldest: null };
       const s = map[key];
       s.clusters.push(c);
       s.n[c.status] += 1;
@@ -365,6 +412,9 @@
     pending = null;
   }
   function logout() { pending = null; remove(K.session); }
+  /* Report without an account (mockup, 12 Dec 2026): no phone number; reports still count, but no updates */
+  function startAnon() { pending = null; write(K.session, { anon: true, verifiedAt: Date.now(), consentAt: null }); }
+  const isAnon = () => { const s = session(); return !!(s && s.anon); };
   function withdraw() {
     // Reports the authority has not seen yet are deleted (with their effect on counts, size and photos).
     // Reports already acknowledged stay for the officials, but without the phone number. Then the phone number is removed.
@@ -377,7 +427,7 @@
   }
   function citizenState() {
     const s = session();
-    if (!s || !s.phone) return 'login';
+    if (!s || (!s.phone && !s.anon)) return 'login';
     if (!s.verifiedAt) return 'otp';
     if (!s.consentAt) return 'consent';
     return 'ok';
@@ -393,7 +443,7 @@
   IJ.store = {
     K, ensureSeed, resetAll, isDemo, setDemo,
     clusters, allClusters, hiddenClusters, cluster, subs, mySubs, photoOf, addReport, deleteSub, canDelete, verifyFix, setStatus, hide, unhide, log, roadStats, road, roadAt, dist,
-    khanAt, khan, RR, weights, setWeights, scoreOf,
+    khanAt, khan, authAt, startAnon, isAnon, RR, weights, setWeights, scoreOf,
     session, setPhone, verify, consent, logout, withdraw, citizenState,
     opLoggedIn, opLogin, opLogout, opRole
   };

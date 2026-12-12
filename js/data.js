@@ -24,7 +24,9 @@
     { id: 'rvengsreng', name: 'មហាវិថីវេងស្រេង', type: 2, line: [[11.53381, 104.83096], [11.52858, 104.83742], [11.52832, 104.83817], [11.53477, 104.88537]] },
     { id: 'r371', name: 'ផ្លូវ ៣៧១', type: 2, line: [[11.52578, 104.88763], [11.52538, 104.89060], [11.52071, 104.90664], [11.51894, 104.91569], [11.51984, 104.91882], [11.52093, 104.92039], [11.52212, 104.92088], [11.52655, 104.92120]] },
     { id: 'r63', name: 'ផ្លូវ ៦៣', type: 1, line: [[11.55582, 104.87077], [11.55921, 104.87742]] },
-    { id: 'r155', name: 'ផ្លូវ ១៥៥', type: 1, line: [[11.54390, 104.91522], [11.53307, 104.91553]] }
+    { id: 'r155', name: 'ផ្លូវ ១៥៥', type: 1, line: [[11.54390, 104.91522], [11.53307, 104.91553]] },
+    { id: 'rnr6', name: 'ផ្លូវជាតិលេខ៦', type: 3, line: [[11.58956, 104.92765], [11.59370, 104.93014], [11.59471, 104.93056], [11.59662, 104.93081], [11.59752, 104.93069], [11.60025, 104.93067], [11.60123, 104.93060], [11.60926, 104.92862], [11.61018, 104.92852], [11.61106, 104.92831], [11.61194, 104.92808], [11.61279, 104.92775], [11.62774, 104.92403], [11.62866, 104.92371], [11.63028, 104.92286], [11.63111, 104.92254], [11.63277, 104.92163], [11.63366, 104.92123], [11.63991, 104.91890], [11.64165, 104.91813]] },
+    { id: 'rnr1', name: 'ផ្លូវជាតិលេខ១', type: 3, line: [[11.53372, 104.97788], [11.53340, 104.97872], [11.53314, 104.97964], [11.53299, 104.98056], [11.53293, 104.98158], [11.53296, 104.98254], [11.53323, 104.98621], [11.53327, 104.98822], [11.53317, 104.98927], [11.53242, 104.99328], [11.53188, 104.99523], [11.52643, 105.01180]] }
   ];
   IJ.OTHER_ROAD = { id: 'rother', name: null, type: 1, line: [] };
 
@@ -38,13 +40,13 @@
     { id: 's3', road: 'r271', lat: 11.55036, lng: 104.88713, sev: 3, count: 6, status: 'seen', days: 9, seenDays: 2, photo: P('c') },
     { id: 's4', road: 'rnorodom', lat: 11.53490, lng: 104.92931, sev: 2, count: 3, status: 'new', days: 2, photo: P('b') },
     { id: 's5', road: 'rnorodom', lat: 11.54086, lng: 104.92797, sev: 1, count: 2, status: 'new', days: 5, photo: P('a') },
-    { id: 's6', road: 'rnorodom', lat: 11.54695, lng: 104.92828, sev: 3, count: 5, status: 'seen', days: 12, seenDays: 4, photo: P('c') },
+    { id: 's6', road: 'rnorodom', lat: 11.54695, lng: 104.92828, sev: 3, count: 5, status: 'prog', days: 12, seenDays: 4, progDays: 1, photo: P('c') },
     { id: 's7', road: 'rmonivong', lat: 11.53476, lng: 104.92387, sev: 3, count: 7, status: 'new', days: 4, photo: P('a') },
     { id: 's8', road: 'rmonivong', lat: 11.55477, lng: 104.92076, sev: 2, count: 3, status: 'new', days: 1, photo: P('c') },
     { id: 's9', road: 'rmonivong', lat: 11.57479, lng: 104.91765, sev: 1, count: 1, status: 'fixed', days: 25, seenDays: 20, fixedDays: 3, photo: P('b'), after: F('a') },
     { id: 's10', road: 'rsihanouk', lat: 11.55575, lng: 104.91453, sev: 2, count: 4, status: 'seen', days: 8, seenDays: 3, photo: P('b') },
     { id: 's11', road: 'rsihanouk', lat: 11.55603, lng: 104.92817, sev: 1, count: 2, status: 'new', days: 3, photo: P('a') },
-    { id: 's12', road: 'rmao', lat: 11.54406, lng: 104.92013, sev: 3, count: 9, status: 'new', days: 5, photo: P('c'), notes: ['ពេលភ្លៀង ទឹកដក់ពេញ មើលមិនឃើញគ្រលុក។'] },
+    { id: 's12', road: 'rmao', lat: 11.54406, lng: 104.92013, sev: 3, count: 9, status: 'new', days: 5, photo: P('c'), notes: ['ពេលភ្លៀង ទឹកដក់ពេញ មើលមិនឃើញគ្រលុក។'], kind: 4 },
     { id: 's13', road: 'rmao', lat: 11.54875, lng: 104.90613, sev: 2, count: 5, status: 'new', days: 7, photo: P('a') },
     { id: 's14', road: 'rmao', lat: 11.56224, lng: 104.90099, sev: 3, count: 4, status: 'seen', days: 4, seenDays: 1, photo: P('b') },
     { id: 's15', road: 'rrussia', lat: 11.55568, lng: 104.84655, sev: 2, count: 6, status: 'new', days: 10, photo: P('c') },
@@ -52,17 +54,22 @@
     { id: 's17', road: 'rkrom', lat: 11.56651, lng: 104.89640, sev: 1, count: 2, status: 'new', days: 6, photo: P('b') },
     { id: 's18', road: 'rsisowath', lat: 11.57226, lng: 104.92927, sev: 1, count: 1, status: 'fixed', days: 30, seenDays: 26, fixedDays: 6, photo: P('a'), after: F('b') },
     { id: 's19', road: 'rkrom', lat: 11.56828, lng: 104.91228, sev: 2, count: 3, status: 'new', days: 9, photo: P('c') },
-    { id: 's20', road: 'r63', lat: 11.55667, lng: 104.87243, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a'), verifiedN: 1 },
+    { id: 's20', road: 'r63', lat: 11.55667, lng: 104.87243, sev: 2, count: 2, status: 'fixed', days: 18, seenDays: 12, fixedDays: 2, photo: P('b'), after: F('a'), verifiedN: 1, kind: 2 },
     { id: 's21', road: 'r63', lat: 11.55836, lng: 104.87576, sev: 1, count: 1, status: 'new', days: 1, photo: P('a') },
     { id: 's22', road: 'rnorodom', lat: 11.55305, lng: 104.92879, sev: 2, count: 2, status: 'seen', days: 6, seenDays: 2, photo: P('c') },
     { id: 's23', road: 'r155', lat: 11.54119, lng: 104.91530, sev: 3, count: 4, status: 'new', days: 3, photo: P('a') },
     { id: 's24', road: 'r155', lat: 11.53578, lng: 104.91545, sev: 1, count: 1, status: 'new', days: 2, photo: P('b') },
-    { id: 's25', road: 'r598', lat: 11.57319, lng: 104.88802, sev: 3, count: 5, status: 'new', days: 11, photo: P('c') },
+    { id: 's25', road: 'r598', lat: 11.57319, lng: 104.88802, sev: 3, count: 5, status: 'new', days: 11, photo: P('c'), kind: 3 },
     { id: 's26', road: 'r598', lat: 11.58662, lng: 104.89092, sev: 2, count: 2, status: 'new', days: 4, photo: P('a') },
     { id: 's27', road: 'rvengsreng', lat: 11.52900, lng: 104.84317, sev: 3, count: 8, status: 'new', days: 14, photo: P('b') },
     { id: 's28', road: 'rvengsreng', lat: 11.53285, lng: 104.87130, sev: 2, count: 3, status: 'seen', days: 7, seenDays: 3, photo: P('c') },
     { id: 's29', road: 'r371', lat: 11.52343, lng: 104.89730, sev: 2, count: 3, status: 'new', days: 5, photo: P('a') },
-    { id: 's30', road: 'r371', lat: 11.51922, lng: 104.91665, sev: 1, count: 1, status: 'new', days: 2, photo: P('c') }
+    { id: 's30', road: 'r371', lat: 11.51922, lng: 104.91665, sev: 1, count: 1, status: 'new', days: 2, photo: P('c') },
+    { id: 's31', road: 'rnr6', lat: 11.60349, lng: 104.93004, sev: 3, count: 7, status: 'new', days: 2, photo: P('b') },
+    { id: 's32', road: 'rnr6', lat: 11.62071, lng: 104.92578, sev: 1, count: 4, status: 'prog', days: 9, seenDays: 6, progDays: 2, photo: P('a'), kind: 3 },
+    { id: 's33', road: 'rnr1', lat: 11.53293, lng: 104.98208, sev: 3, count: 5, status: 'seen', days: 5, seenDays: 2, photo: P('c') },
+    { id: 's34', road: 'rnr1', lat: 11.53290, lng: 104.99079, sev: 1, count: 3, status: 'new', days: 1, photo: P('a'), kind: 4 },
+    { id: 's35', road: 'rother', lat: 11.50532, lng: 104.86118, sev: 3, count: 2, status: 'new', days: 4, photo: P('b') }
   ];
 
   /* Extra example potholes spread along each road, so the map, heatmap and

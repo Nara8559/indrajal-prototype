@@ -82,3 +82,17 @@ Real backend and database, real SMS codes, shared data across phones, notificati
 ## License
 
 © 2026 Morn Tithsinara. All rights reserved. This project may not be used, copied, modified or distributed without prior written permission from Morn Tithsinara. Third-party parts (Leaflet, Leaflet.heat, OpenStreetMap data, Kantumruy Pro font) keep their own licences. See [LICENSE](LICENSE).
+
+## Round 4 (12 Dec 2026): dashboard, defect type, photo date, road authority
+
+- **Report:** type of damage (ផ្លូវគ្រលុក / ផ្លូវផុសឡើង / ផ្លូវទឹករលក / ទឹកដក់ក្នុងផ្លូវ), then size.
+  - Camera reports fill in the date and time automatically.
+  - Gallery reports ask for the day the photo was taken. The date is pre-filled from the photo (EXIF DateTimeOriginal) when present, and a future date is refused.
+- **Who is responsible:** every report shows the authority that looks after the road.
+  - The data is `js/roads_auth.js`, built by `tools/build_auth.py` from the team's road-authority layer (OpenStreetMap roads; Law on Roads 2014).
+  - An MPWT or MRD road within 20 m gives that ministry. Otherwise the road belongs to Phnom Penh Capital Hall, through the office of the khan the point is in (14 khans).
+- **Dashboard tab (`#/c/dash`, public):** all cases by status, and unresolved cases by authority with a list per khan office. The province picker currently has data for Phnom Penh only.
+- **New status "in progress":** sent, then seen, then in progress, then fixed, then confirmed by the reporter.
+- **Report without an account:** no phone number is kept. The report still counts, but the reporter gets no updates.
+- SEED_V 6 adds sample potholes on NR6 and NR1 (MPWT) and one rural road (MRD). Assets are at `?v=9`.
+

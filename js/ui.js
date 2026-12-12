@@ -112,7 +112,7 @@
     const size = Math.round(28 + Math.min(c.count, 12) * 1.4);
     return L.divIcon({
       className: 'pin-wrap',
-      html: `<span class="pin pin-s${c.sev}${c.status === 'seen' ? ' pin-seen' : ''}" style="width:${size}px;height:${size}px">${kh(c.count)}</span>`,
+      html: `<span class="pin pin-s${c.sev}${c.status === 'seen' || c.status === 'prog' ? ' pin-seen' : ''}" style="width:${size}px;height:${size}px">${kh(c.count)}</span>`,
       iconSize: [size, size], iconAnchor: [size / 2, size / 2]
     });
   }
@@ -195,7 +195,7 @@
 
   /* GPS inside a JPEG photo (EXIF). Read from the original file, before shrinking (the canvas drops EXIF).
      Returns {lat, lng} or null. Any problem (HEIC, no EXIF, stripped by the phone or a chat app) counts as "no GPS". */
-  async function readGps(file) {
+  async function readExif(file) {
     try {
       const buf = await file.slice(0, 256 * 1024).arrayBuffer();
       const v = new DataView(buf);
@@ -203,12 +203,28 @@
       let o = 2;
       while (o + 4 < v.byteLength) {
         const marker = v.getUint16(o), len = v.getUint16(o + 2);
-        if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return gpsFromTiff(v, o + 10);
+        if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return { gps: safe(() => gpsFromTiff(v, o + 10)), date: safe(() => dateFromTiff(v, o + 10)) };
         if ((marker & 0xFF00) !== 0xFF00) return null;
         o += 2 + len;
       }
     } catch (e) { }
     return null;
+  }
+  const safe = (f) => { try { return f(); } catch (e) { return null; } };
+  async function readGps(file) { const e = await readExif(file); return e && e.gps; }
+  /* Day the photo was taken (EXIF DateTimeOriginal, else DateTime) as "YYYY-MM-DD", or null */
+  function dateFromTiff(v, t) {
+    const le = v.getUint16(t) === 0x4949;
+    const u16 = (p) => v.getUint16(p, le), u32 = (p) => v.getUint32(p, le);
+    const entries = (ifd) => { const n = u16(t + ifd), out = {}; for (let i = 0; i < n; i++) { const e = t + ifd + 2 + i * 12; out[u16(e)] = e; } return out; };
+    const ifd0 = entries(u32(t + 4));
+    const ex = ifd0[0x8769] ? entries(u32(ifd0[0x8769] + 8)) : {};
+    const e = ex[0x9003] || ifd0[0x0132];
+    if (!e) return null;
+    const p = t + u32(e + 8); let s = '';
+    for (let i = 0; i < 10; i++) s += String.fromCharCode(v.getUint8(p + i));
+    const m = /^(\d{4}):(\d\d):(\d\d)$/.exec(s);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
   }
   function gpsFromTiff(v, t) {
     const le = v.getUint16(t) === 0x4949;
@@ -230,5 +246,5 @@
   const chip = (cls, txt) => `<span class="chip ${cls}">${esc(txt)}</span>`;
   const sevChip = (s) => chip('chip-s' + s, sevName(s));
 
-  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, readGps, weather, wxLabel, sevArt, sevName, chip, sevChip };
+  IJ.ui = { kh, toLatinDigits, fmtDate, fmtTime, daysSince, esc, icon, $, $$, fmtPhone, maskPhone, toast, hideToast, sheet, closeSheet, sheetOpen, makeMap, pinIcon, heatLayer, heatPoints, meIcon, later, cleanup, shrinkPhoto, readGps, readExif, weather, wxLabel, sevArt, sevName, chip, sevChip };
 })();
