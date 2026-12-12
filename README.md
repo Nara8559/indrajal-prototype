@@ -38,6 +38,14 @@ Ranking score (panel proposal, 11 Dec 2026): **RR = (w1·R + w2·S + w3·C + w4�
 - Khan population: MEF Open Data Portal, "Population by Commune in 2019" (all 14 khan totals equal the sum of their sangkats). Khan of a pothole: the OpenStreetMap khan outline that contains it (© OpenStreetMap contributors, simplified to about 20 m), in `js/khans.js`. (MEF's own district-boundary page did not load on 12 Dec 2026.)
 - Weights are a proposal (0.4 / 0.3 / 0.2 / 0.1) until the team decides. An admin can change them in the formula sheet (saved on that device and logged).
 
+## CamDX Hackathon sandbox data
+
+`js/camdx.js` is a snapshot of the organisers' **sandbox** API (synthetic, read-only data frozen on 2 Dec 2026; not live CamDX): MPWT pothole and other incidents, public road alerts and roads.
+- Citizens: a "road alerts" button on the map lists MPWT alerts that were active on 2 Dec 2026.
+- Officials: a CamDX card on the dashboard (MPWT potholes by status, active alerts), and on each pothole a "format for the ministry" sheet that shows our report as an MPWT `Incident` (size → severity, status → REPORTED / VERIFIED / RESOLVED / REJECTED). Nothing is sent.
+- Refresh the snapshot: `CAMDX_TOKEN=... python tools/fetch_camdx.py` (PowerShell: `$env:CAMDX_TOKEN = "..."`).
+- **Never put the token in the website or in Git.** The site is public, so anyone could read it. The script reads it from an environment variable and writes only the data.
+
 ## Demo tips
 
 - Open `https://nara8559.github.io/indrajal-prototype/?demo=1` before presenting. It resets the example data, logs out, and fixes the location on Street 271 next to a pothole with 11 reports, so the "+1 → 12 people" moment always works indoors. A "use sample photo" button also appears.

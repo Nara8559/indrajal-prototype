@@ -183,6 +183,40 @@
       <div style="margin-top:4px">${esc(T.reportersN(kh(c.count)))}</div>
       <a class="btn btn-dark" href="#/op/road/${esc(r.id)}">${esc(T.openRoad)}</a></div>`;
   }
+  /* CamDX (MPWT) sandbox snapshot: what the ministry already has, and our report in its Incident format */
+  const CX = () => IJ.CAMDX || { incidents: [], alerts: [], roads: [] };
+  const FROZEN = Date.parse('2026-12-02T09:00:00+07:00'); // the sandbox data is frozen at this time
+  const cxActive = () => CX().alerts.filter((a) => a.status === 'ACTIVE' && Date.parse(a.ends_at) >= FROZEN);
+  const MPWT_ROAD = { rsihanouk: 'Preah Sihanouk Blvd', rnorodom: 'Preah Norodom Blvd', rsisowath: 'Preah Sisowath Quay', r63: 'Street 63' };
+  function toIncident(c) {
+    const rd = CX().roads.find((r) => r.road_name === MPWT_ROAD[c.road]);
+    const iso = (ts) => new Date(ts + 7 * 3600000).toISOString().slice(0, 19) + '+07:00';
+    return {
+      incident_type: 'POTHOLE', road_id: rd ? rd.road_id : null, area_id: null,
+      latitude: +c.lat.toFixed(5), longitude: +c.lng.toFixed(5), reported_at: iso(c.createdAt),
+      severity: c.sev === 2 ? 'HIGH' : 'MEDIUM', report_count: c.count,
+      status: c.hidden ? 'REJECTED' : { new: 'REPORTED', seen: 'VERIFIED', fixed: 'RESOLVED' }[c.status],
+      source_owner_id: 'INDRAJAL'
+    };
+  }
+  function mpwtSheet(c) {
+    const json = JSON.stringify(toIncident(c), null, 2);
+    const sh = U.sheet(`<h2>${esc(T.mpwtTitle)}</h2><pre class="json">${esc(json)}</pre>
+      <p class="field-hint">${esc(T.mpwtMap)}</p><p class="note blue">${icon('info')}<span>${esc(T.mpwtNote)}</span></p>
+      <div class="w-actions"><button type="button" class="btn btn-outline" id="cpy">${esc(T.copyJson)}</button><button type="button" class="btn btn-dark" data-close>${esc(T.close)}</button></div>`, { label: T.mpwtTitle });
+    $('#cpy', sh.el).addEventListener('click', () => { try { navigator.clipboard.writeText(json).then(() => U.toast(T.copied)); } catch (e) { } });
+  }
+  function camdxCard() {
+    const pot = CX().incidents.filter((i) => i.incident_type === 'POTHOLE');
+    const by = {}; pot.forEach((i) => { by[i.status] = (by[i.status] || 0) + 1; });
+    const act = cxActive().slice(0, 5);
+    return `<section class="card camdx"><div class="card-h"><div><h2>${esc(T.camdxTitle)}</h2><p>${esc(T.camdxSub)}</p></div></div>
+      <div class="cx-grid"><div><h3>${esc(T.camdxPotholes)} · ${kh(pot.length)}</h3>
+        <ul class="cx-stat">${Object.keys(T.incStatus).filter((k) => by[k]).map((k) => `<li><span>${esc(T.incStatus[k])}</span><b>${kh(by[k])}</b></li>`).join('')}</ul></div>
+      <div><h3>${esc(T.camdxAlerts)} · ${kh(cxActive().length)}</h3>
+        <ul class="cx-alerts">${act.map((a) => `<li>${U.chip('chip-al-' + esc(a.severity), T.alertSev[a.severity] || a.severity)} ${esc(T.alertType[a.alert_type] || a.alert_type)} · ${esc(a.title)}</li>`).join('')}</ul></div></div>
+      <p class="field-hint" style="padding:0 16px 14px">${esc(T.camdxNote)}</p></section>`;
+  }
   function photoSheet(src) {
     U.sheet(`<div class="ph-photo" style="aspect-ratio:4/3"><img src="${esc(src)}" alt=""></div>`, { label: T.roadPotholes });
   }
@@ -241,6 +275,7 @@
             <div class="map-legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.opStatus.fixed)}</span></div>
           </div>
         </section>
+        ${camdxCard()}
         ${isAdmin() ? `<section class="op-grid op-grid--even">${hiddenCard()}${logCard()}</section>` : ''}
         <p class="op-note">${icon('info')}<span>${esc(T.opNote)}</span></p>
         <p class="copy">${esc(T.copyright)}</p>
@@ -312,7 +347,7 @@
             <small>${esc(T.firstReported(U.fmtDate(c.createdAt)))}${c.status !== 'fixed' ? ' · ' + esc(T.openDays(kh(days))) : ''}${S.khan(c.khan) ? ' · ' + esc(T.khanLabel(S.khan(c.khan).name)) : ''}</small>
             ${c.status === 'fixed' && c.verifiedN ? `<small class="ver">${icon('shield')}${esc(T.verifiedN(kh(c.verifiedN)))}</small>` : ''}</div></div>
         ${(c.notes || []).length ? `<div class="notes"><b>${esc(T.notesTitle)}</b>${c.notes.map((n) => `<p>«${esc(n.text)}»<small>${esc(U.fmtDate(n.at))}</small></p>`).join('')}</div>` : ''}
-        ${media}<div class="ph-actions">${actions}</div></li>`;
+        ${media}<div class="ph-actions">${actions}<button type="button" class="btn-link" data-act="mpwt" data-id="${esc(c.id)}">${esc(T.mpwtBtn)}</button></div></li>`;
     };
 
     mount(`<div class="op">${top()}
@@ -363,6 +398,7 @@
       if (b.dataset.act === 'seen') { S.setStatus(cid, 'seen'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'reopen') { S.setStatus(cid, 'new'); U.toast(T.updated); rerender(() => O.road(id)); }
       if (b.dataset.act === 'fix') fixSheet(cid, id);
+      if (b.dataset.act === 'mpwt') { const c = S.cluster(cid); if (c) mpwtSheet(c); }
       if (b.dataset.act === 'hide' && admin) hideSheet(cid, () => rerender(() => O.road(id)));
       if (b.dataset.act === 'unhide' && admin) { S.unhide(cid); U.toast(T.unhidden); rerender(() => O.road(id)); }
     }));

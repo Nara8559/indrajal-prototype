@@ -198,6 +198,7 @@
       <main class="c-body c-body--map">
         <div id="map" class="map" role="application" aria-label="${esc(T.mapLabel)}"></div>
         <div class="legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.legendFixed)}</span></div>
+        ${activeAlerts().length ? `<button type="button" class="alert-pill" id="alerts">${icon('warning')}${esc(T.alertsBtn(kh(activeAlerts().length)))}</button>` : ''}
         <div class="map-hint" id="zh" hidden>${esc(T.zoomHint)}</div>
         <button class="fab-locate" id="loc" type="button" aria-label="${esc(T.locateMe)}">${icon('locate')}</button>
         <div class="report-dock">
@@ -229,6 +230,7 @@
       }).catch(() => U.toast(T.noLocation));
     });
     $('#rep').addEventListener('click', () => startReport(false));
+    if ($('#alerts')) $('#alerts').addEventListener('click', alertsSheet);
     $('#gal').addEventListener('click', () => {
       if (!demo) return startGallery();
       // Presenter mode: show both photo-location cases without needing a real photo
@@ -245,6 +247,20 @@
     });
     if (demo) $('#sample').addEventListener('click', () => startReport(true));
   };
+
+  /* Road alerts from the ministry (CamDX sandbox snapshot, synthetic) */
+  const SEV_ORDER = { WARNING: 0, WATCH: 1, INFO: 2 };
+  const FROZEN = Date.parse('2026-12-02T09:00:00+07:00');
+  const activeAlerts = () => ((IJ.CAMDX && IJ.CAMDX.alerts) || []).filter((a) => a.status === 'ACTIVE' && Date.parse(a.ends_at) >= FROZEN).sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity]);
+  function alertsSheet() {
+    const list = activeAlerts();
+    U.sheet(`<h2>${esc(T.alertsTitle)}</h2>
+      ${list.length ? `<ul class="alert-list">${list.map((a) => `<li class="al-${esc(a.severity)}"><span class="al-ic">${icon('warning')}</span><div>
+        <div class="chips">${U.chip('chip-al', T.alertType[a.alert_type] || a.alert_type)}${U.chip('chip-al-' + esc(a.severity), T.alertSev[a.severity] || a.severity)}</div>
+        <b>${esc(a.title)}</b><small>${esc(T.alertWhen(U.fmtDate(a.starts_at), U.fmtDate(a.ends_at)))}</small></div></li>`).join('')}</ul>` : `<p>${esc(T.alertsEmpty)}</p>`}
+      <p class="field-hint">${icon('info')} ${esc(T.camdxNote)}</p>
+      <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.alertsTitle });
+  }
 
   /* ---------------- Report flow ---------------- */
   function pickPhoto(onPhoto, gallery) {
