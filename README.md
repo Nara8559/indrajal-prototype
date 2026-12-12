@@ -96,3 +96,10 @@ Real backend and database, real SMS codes, shared data across phones, notificati
 - **Report without an account:** no phone number is kept. The report still counts, but the reporter gets no updates.
 - SEED_V 6 adds sample potholes on NR6 and NR1 (MPWT) and one rural road (MRD). Assets are at `?v=9`.
 
+
+## Round 5 (13 Dec 2026): trip planner (mock)
+- "ដំណើរ" button on the citizen map opens a trip planner: Canon Rifle Roundabout → Sokha Hotel (swap button reverses it).
+- Tabs are now Map / Report (camera, gallery, sample) / Dashboard / Account; "My reports" is a button inside Account. The map has no report button, so it is clear. The trip planner starts with two drop-down lists (start, destination) with a swap button, then "ស្វែងរកផ្លូវ" shows the routes (assets `?v=12`).
+- 3 route options (real OpenStreetMap road lines in `js/trip_routes.js`, made by `tools/build_trip.py`), each with mock alerts from several sources (traffic police, MPWT, citizen reports, weather): accident, construction, potholes, flood, slow traffic.
+- "Start" drives a car icon along the chosen route with live ETA, alert banners, pause and 1x/2x/4x speed. Code: `js/trip.js` (assets `?v=10`).
+- Voice guidance in Khmer: 19 pre-recorded clips in `audio/trip/` (Microsoft neural voice Sreymom, made by `tools/build_trip_voice.py`), so it works on any device: far warning, "slow down" warning, all-clear, arrival. The car slows near each alert and a live speed readout shows it. Speaker button mutes. The accident alert is an accident-prone zone based on past data.

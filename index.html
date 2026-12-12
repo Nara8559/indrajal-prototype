@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=9">
-<link rel="stylesheet" href="css/app.css?v=9">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -49,7 +49,7 @@
     <symbol id="i-city" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l5-3v14M10 21V4h9v17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 8h3M13 11.5h3M13 15h3" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="11" width="3" height="6" rx="1" fill="currentColor"/><rect x="12" y="7" width="3" height="10" rx="1" fill="currentColor"/><rect x="17" y="13" width="3" height="4" rx="1" fill="currentColor"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="2.6" fill="currentColor"/><path d="M8.6 18H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-cone" viewBox="0 0 24 24"><path d="M12 3l5 15H7z" fill="currentColor"/><path d="M4 21h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.2 11h5.6" stroke="#fff" stroke-width="2"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.5 4.4 6 7.4 6 10.8A6 6 0 016 13.8C6 10.4 8.5 7.4 12 3z" fill="currentColor"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 4v15M8 19l-3.5-3.5M8 19l3.5-3.5M16 20V5M16 5l-3.5 3.5M16 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
@@ -59,17 +59,19 @@
 <input type="file" id="galIn" accept="image/*" hidden>
 <noscript><p style="padding:24px;font-family:sans-serif">សូមបើក JavaScript ដើម្បីប្រើកម្មវិធីនេះ។</p></noscript>
 
-<script src="vendor/leaflet/leaflet.js?v=9"></script>
-<script src="vendor/leaflet-heat.js?v=9"></script>
-<script src="js/strings.js?v=9"></script>
-<script src="js/data.js?v=9"></script>
-<script src="js/khans.js?v=9"></script>
-<script src="js/roads_auth.js?v=9"></script>
-<script src="js/camdx.js?v=9"></script>
-<script src="js/store.js?v=9"></script>
-<script src="js/ui.js?v=9"></script>
-<script src="js/citizen.js?v=9"></script>
-<script src="js/operator.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="vendor/leaflet/leaflet.js?v=12"></script>
+<script src="vendor/leaflet-heat.js?v=12"></script>
+<script src="js/strings.js?v=12"></script>
+<script src="js/data.js?v=12"></script>
+<script src="js/khans.js?v=12"></script>
+<script src="js/roads_auth.js?v=12"></script>
+<script src="js/camdx.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
+<script src="js/trip_routes.js?v=12"></script>
+<script src="js/trip.js?v=12"></script>
+<script src="js/citizen.js?v=12"></script>
+<script src="js/operator.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

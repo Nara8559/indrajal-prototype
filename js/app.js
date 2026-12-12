@@ -71,6 +71,7 @@
     [/^#\/c\/sent$/, () => IJ.c.sent()],
     [/^#\/c\/mine$/, () => IJ.c.mine()],
     [/^#\/c\/dash$/, () => IJ.c.dash()],
+    [/^#\/c\/report$/, () => IJ.c.report()],
     [/^#\/c\/account$/, () => IJ.c.account()],
     [/^#\/op\/?$/, () => IJ.op.dash()],
     [/^#\/op\/login$/, () => IJ.op.login()],

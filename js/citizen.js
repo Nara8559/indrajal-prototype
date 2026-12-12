@@ -33,7 +33,7 @@
     return true;
   }
   function tabs(on) {
-    const items = [['#/c', 'map', T.tabMap, 'map'], ['#/c/mine', 'list', T.tabMine, 'mine'], ['#/c/dash', 'chart', T.tabDash, 'dash'], ['#/c/account', 'user', T.tabAccount, 'acc']];
+    const items = [['#/c', 'map', T.tabMap, 'map'], ['#/c/report', 'camera', T.tabReport, 'report'], ['#/c/dash', 'chart', T.tabDash, 'dash'], ['#/c/account', 'user', T.tabAccount, 'acc']];
     return `<nav class="c-tabs" aria-label="${esc(T.tabMap)}">${items.map(([h, i, l, k]) =>
       `<a href="${h}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}>${icon(i)}<span>${esc(l)}</span></a>`).join('')}</nav>`;
   }
@@ -217,13 +217,9 @@
         <div id="map" class="map" role="application" aria-label="${esc(T.mapLabel)}"></div>
         <div class="legend">${[1, 2].map((s) => `<span><i style="background:var(--s${s})"></i>${esc(T.sev[s][0])}</span>`).join('')}<span><i style="background:var(--fixed)"></i>${esc(T.legendFixed)}</span></div>
         <div class="map-pills">${activeAlerts().length ? `<button type="button" class="alert-pill" id="alerts">${icon('warning')}${esc(T.alertsBtn(kh(activeAlerts().length)))}</button>` : ''}<button type="button" class="wx-pill" id="wx" hidden></button></div>
+        <button class="fab-trip" id="trip" type="button">${icon('route')}<span>${esc(IJ.trip.label)}</span></button>
         <div class="map-hint" id="zh" hidden>${esc(T.zoomHint)}</div>
         <button class="fab-locate" id="loc" type="button" aria-label="${esc(T.locateMe)}">${icon('locate')}</button>
-        <div class="report-dock">
-          <button class="btn btn-primary btn-xl" id="rep" type="button">${icon('camera')}<span>${esc(T.reportBtn)}</span></button>
-          <div class="dock-links"><button class="btn-link" id="gal" type="button">${icon('image')}${esc(T.galleryBtn)}</button>
-          ${demo ? `<button class="btn-link" id="sample" type="button">${esc(T.samplePhoto)}</button>` : ''}</div>
-        </div>
       </main>${tabs('map')}</div>`);
     const map = U.makeMap($('#map'), { zoom: 13 });
     const all = S.clusters();
@@ -239,11 +235,6 @@
     map.on('zoomend', zoomMode);
     zoomMode();
     let me = null;
-    // Keep the GPS button 12 px above the report dock, whatever its height (fonts, zoom, screen size)
-    const placeLoc = () => { const dk = $('.report-dock'), lb = $('#loc'); if (dk && lb) lb.style.bottom = (dk.offsetHeight + 14 + 12) + 'px'; };
-    placeLoc();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLoc);
-    if (window.ResizeObserver) new ResizeObserver(placeLoc).observe($('.report-dock'));
     $('#loc').addEventListener('click', () => {
       getLoc().then((p) => {
         if (!inCity(p)) { U.toast(T.noLocation); return; }
@@ -252,7 +243,7 @@
         map.setView([p.lat, p.lng], 16);
       }).catch(() => U.toast(T.noLocation));
     });
-    $('#rep').addEventListener('click', () => startReport(false));
+    $('#trip').addEventListener('click', () => { if (!$('.trip-panel')) IJ.trip.open(map, $('.c-body--map')); });
     if ($('#alerts')) $('#alerts').addEventListener('click', alertsSheet);
     U.weather().then((w) => {
       const b = $('#wx');
@@ -266,6 +257,21 @@
         <p class="field-hint">${esc(T.wxSrc(kh(String(w.updated).slice(11, 16))))}</p>
         <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.wxTitle });
     });
+  };
+
+  // Report tab: take a photo or pick one from the phone (moved here from the map)
+  C.report = function () {
+    if (needAuth()) return;
+    IJ.draft = null; IJ.lastSent = null;
+    const demo = S.isDemo();
+    mount(`<div class="capp">${topBrand()}
+      <main class="c-body"><div class="c-pad rep-page">
+        <div class="rep-hero"><div class="empty-art">${icon('camera')}</div><h2>${esc(T.repTitle)}</h2><p>${esc(T.repText)}</p></div>
+        <button class="btn btn-primary btn-xl btn-block" id="rep" type="button">${icon('camera')}<span>${esc(T.reportBtn)}</span></button>
+        <button class="btn btn-outline btn-lg btn-block" id="gal" type="button">${icon('image')}<span>${esc(T.galleryBtn)}</span></button>
+        ${demo ? `<button class="btn-link" id="sample" type="button" style="justify-self:center">${esc(T.samplePhoto)}</button>` : ''}
+      </div></main>${tabs('report')}</div>`);
+    $('#rep').addEventListener('click', () => startReport(false));
     $('#gal').addEventListener('click', () => {
       if (!demo) return startGallery();
       // Presenter mode: show both photo-location cases without needing a real photo
@@ -544,12 +550,12 @@
   C.mine = function () {
     if (needAuth()) return;
     const subs = S.mySubs().filter((s) => S.cluster(s.cluster));
-    mount(`<div class="capp">${topTitle(T.mineTitle, null, demoChip())}
+    mount(`<div class="capp">${topTitle(T.mineTitle, '#/c/account', demoChip())}
       <main class="c-body"><div class="c-pad">${anonNote()}
         ${subs.length ? `<div class="page-head"><span>${esc(T.mineCount(kh(subs.length)))}</span><span>${esc(T.savedOnDevice)}</span></div>${subs.map(repCard).join('')}`
         : `<div class="empty"><div class="empty-art">${icon('camera')}</div><h3>${esc(T.mineEmptyTitle)}</h3><p>${esc(T.mineEmptyText)}</p>
              <a class="btn btn-primary btn-lg" href="#/c">${icon('camera')}${esc(T.reportBtn)}</a></div>`}
-      </div></main>${tabs('mine')}</div>`);
+      </div></main>${tabs('acc')}</div>`);
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
       const undo = S.deleteSub(b.dataset.del);
       if (!undo) { U.toast(T.noDelete); C.mine(); return; }
@@ -612,6 +618,7 @@
         <div class="profile"><span class="avatar">${icon('user')}</span><div><b>${esc(T.anonName)}</b><small>${esc(T.anonHint)}</small></div></div>
         ${anonNote()}
         <nav class="menu">
+          <a href="#/c/mine">${icon('list')}<span>${esc(T.accReports)}</span><span class="chip chip-new" style="margin-left:auto">${kh(S.mySubs().filter((x) => S.cluster(x.cluster)).length)}</span></a>
           <button type="button" id="terms">${icon('info')}<span>${esc(T.accTerms)}</span>${icon('chev', 'chev')}</button>
           <a href="#/">${icon('home')}<span>${esc(T.accHome)}</span>${icon('chev', 'chev')}</a>
         </nav>
