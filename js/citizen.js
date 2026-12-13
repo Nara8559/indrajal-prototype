@@ -269,7 +269,6 @@
         <div class="rep-hero"><div class="empty-art">${icon('camera')}</div><h2>${esc(T.repTitle)}</h2><p>${esc(T.repText)}</p></div>
         <button class="btn btn-primary btn-xl btn-block" id="rep" type="button">${icon('camera')}<span>${esc(T.reportBtn)}</span></button>
         <button class="btn btn-outline btn-lg btn-block" id="gal" type="button">${icon('image')}<span>${esc(T.galleryBtn)}</span></button>
-        ${demo ? `<button class="btn-link" id="sample" type="button" style="justify-self:center">${esc(T.samplePhoto)}</button>` : ''}
       </div></main>${tabs('report')}</div>`);
     $('#rep').addEventListener('click', () => startReport(false));
     $('#gal').addEventListener('click', () => {
@@ -286,7 +285,6 @@
         galleryDraft(IJ.SAMPLE_PHOTOS[g === 'gps' ? 1 : 2], g === 'gps' ? Object.assign({}, IJ.DEMO_PHOTO_GPS) : null);
       }));
     });
-    if (demo) $('#sample').addEventListener('click', () => startReport(true));
   };
 
   /* Road alerts from the ministry (CamDX sandbox snapshot, synthetic) */

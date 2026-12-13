@@ -3,11 +3,11 @@
    A native Khmer speaker can correct wording here in one place.
    Functions receive numbers already converted to Khmer digits. */
 window.T = {
-  brand: 'GoodRoads4All',
+  brand: 'GR4ALL',
   owner: 'Morn Tithsinara',
   team: ['Morn Tithsinara', 'Sok Sothearith', 'Sok Steven'],
   copyright: 'បង្កើតដោយក្រុម GoodRoads4All (GR4ALL)៖ Morn Tithsinara, Sok Sothearith និង Sok Steven · © ២០២៦ រក្សាសិទ្ធិគ្រប់យ៉ាង។ ហាមប្រើប្រាស់ ចម្លង ឬកែប្រែ ដោយគ្មានការអនុញ្ញាត។',
-  motto: 'ស្រួលប្រើ ស្រួលមើល',
+  motto: 'GoodRoads4All',
   city: 'រាជធានីភ្នំពេញ',
   demoBadge: 'របៀបបង្ហាញ',
   sampleTag: 'របាយការណ៍គំរូ',
@@ -110,7 +110,6 @@ window.T = {
 
   /* Home */
   reportBtn: 'រាយការណ៍គ្រលុក',
-  samplePhoto: 'ប្រើរូបគំរូ',
   galleryBtn: 'ឬជ្រើសរូបពីទូរស័ព្ទ',
   galleryTitle: 'ជ្រើសរូបពីទូរស័ព្ទ',
   demoGps: 'រូបគំរូ ដែលមានទីតាំងក្នុងរូប',
