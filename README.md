@@ -4,7 +4,7 @@ Made by **Morn Tithsinara** with team members **Sok Sothearith** and **Sok Steve
 
 A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh report potholes from their phone, and the city sees which roads to fix first.
 
-គំរូសាកល្បង (ផ្នែកខាងមុខ) សម្រាប់ CamDX Hackathon៖ ប្រជាពលរដ្ឋភ្នំពេញរាយការណ៍គ្រលុកពីទូរស័ព្ទ ហើយអាជ្ញាធរឃើញផ្លូវដែលត្រូវជួសជុលមុនគេ។
+គំរូសាកល្បង (ផ្នែកខាងមុខ) សម្រាប់ CamDX Hackathon៖ ប្រជាពលរដ្ឋនៅទីក្រុងភ្នំពេញអាចទទួលបាននូវការប្រាប់ផ្លូវដែលមានសុវត្ថិភាពជាងគេដោយផ្អែកតាមទិន្នន័យនិងព័ត៌មានទាន់ហេតុការណ៍ផ្សេងៗ។
 
 **Live site:** https://nara8559.github.io/indrajal-prototype/
 
