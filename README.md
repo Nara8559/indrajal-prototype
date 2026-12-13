@@ -1,4 +1,4 @@
-# GoodRoads4All (GR4ALL) · ស្រួលប្រើ ស្រួលមើល
+# GR4ALL | ក្រាល​ · GoodRoads4All
 
 Made by **Morn Tithsinara** with team members **Sok Sothearith** and **Sok Steven** (team GoodRoads4All (GR4ALL)). © 2026, all rights reserved. Not to be used, copied or modified without permission (see [LICENSE](LICENSE)).
 
@@ -81,7 +81,7 @@ Real backend and database, real SMS codes, shared data across phones, notificati
 
 ## License
 
-© 2026 Morn Tithsinara. All rights reserved. This project may not be used, copied, modified or distributed without prior written permission from Morn Tithsinara. Third-party parts (Leaflet, Leaflet.heat, OpenStreetMap data, Kantumruy Pro font) keep their own licences. See [LICENSE](LICENSE).
+© 2026 GR4ALL. All rights reserved. This project may not be used, copied, modified or distributed without prior written permission from Morn Tithsinara. Third-party parts (Leaflet, Leaflet.heat, OpenStreetMap data, Kantumruy Pro font) keep their own licences. See [LICENSE](LICENSE).
 
 ## Round 4 (12 Dec 2026): dashboard, defect type, photo date, road authority
 
