@@ -286,7 +286,7 @@
       if (!w || !el) return;
       el.hidden = false;
       el.classList.toggle('rain', w.rain);
-      el.innerHTML = `${icon(w.rain ? 'warning' : 'info')}<span>${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}${w.rain ? ' · ' + esc(T.wxRainOp) : ''} <small>(MEF DataEF)</small></span>`;
+      el.innerHTML = `${icon(w.rain ? 'warning' : 'info')}<span>${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C${U.wxLabel(w) ? ' · ' + esc(U.wxLabel(w)) : ''}${w.rain ? ' · ' + esc(T.wxRainOp) : ''} <small>(MEF DataEF)</small></span>`;
     });
     $('#fx').addEventListener('click', formulaSheet);
     $('#fx2').addEventListener('click', formulaSheet);

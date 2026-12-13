@@ -181,7 +181,8 @@
     }
     return wxP;
   }
-  const wxLabel = (w) => (w.kind && T.wxCond[w.kind]) || w.text;
+  /* "Patchy rain nearby" has no Khmer label on purpose: the line shows only place and temperature (the rain note stays). */
+  const wxLabel = (w) => (w.kind === 'patchy' ? '' : (w.kind && T.wxCond[w.kind]) || w.text);
 
   /* Size illustration on the cards: the pothole next to a motorbike tyre (1 = smaller, 2 = bigger) */
   function sevArt(sev) {

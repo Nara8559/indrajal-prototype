@@ -250,9 +250,9 @@
       if (!w || !b) return;
       b.hidden = false;
       b.classList.toggle('rain', w.rain);
-      b.innerHTML = `${icon(w.rain ? 'warning' : 'info')}${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}`;
+      b.innerHTML = `${icon(w.rain ? 'warning' : 'info')}${esc(T.wxPlace)} ${kh(Math.round(w.temp))}°C${U.wxLabel(w) ? ' · ' + esc(U.wxLabel(w)) : ''}`;
       b.onclick = () => U.sheet(`<h2>${esc(T.wxTitle)}</h2>
-        <p class="wx-big">${kh(Math.round(w.temp))}°C · ${esc(U.wxLabel(w))}${w.mm ? ' · ' + esc(T.wxRainMm(kh(w.mm))) : ''}</p>
+        <p class="wx-big">${kh(Math.round(w.temp))}°C${U.wxLabel(w) ? ' · ' + esc(U.wxLabel(w)) : ''}${w.mm ? ' · ' + esc(T.wxRainMm(kh(w.mm))) : ''}</p>
         <p class="note ${w.rain ? '' : 'blue'}">${icon(w.rain ? 'warning' : 'info')}<span>${esc(w.rain ? T.wxRain : T.wxDry)}</span></p>
         <p class="field-hint">${esc(T.wxSrc(kh(String(w.updated).slice(11, 16))))}</p>
         <button class="btn btn-dark btn-lg" data-close>${esc(T.close)}</button>`, { label: T.wxTitle });
