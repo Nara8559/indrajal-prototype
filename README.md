@@ -2,7 +2,7 @@
 
 Made by **Morn Tithsinara** with team members **Sok Sothearith** and **Sok Steven** (team GoodRoads4All (GR4ALL)). © 2026, all rights reserved. Not to be used, copied or modified without permission (see [LICENSE](LICENSE)).
 
-A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh report potholes from their phone, and the city sees which roads to fix first.
+A front-end prototype for the CamDX Hackathon: citizens in Phnom Penh can utilize safe route guidance from the web-based platform with voice alerts.
 
 គំរូសាកល្បង (ផ្នែកខាងមុខ) សម្រាប់ CamDX Hackathon៖ ប្រជាពលរដ្ឋនៅទីក្រុងភ្នំពេញអាចទទួលបាននូវការប្រាប់ផ្លូវដែលមានសុវត្ថិភាពជាងគេដោយផ្អែកតាមទិន្នន័យនិងព័ត៌មានទាន់ហេតុការណ៍ផ្សេងៗ។
 
